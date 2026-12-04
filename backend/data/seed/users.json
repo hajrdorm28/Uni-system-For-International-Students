@@ -1,0 +1,108 @@
+[
+  {
+    "_id": "6b065d033ebdaf14e4b1d54d",
+    "username": "student1",
+    "password": "1234",
+    "fullName": "Ahmed Hassan Ali",
+    "email": "ahmed@example.com",
+    "role": "STUDENT"
+  },
+  {
+    "_id": "6b065d893ebdaf14e4b1d556",
+    "username": "staff",
+    "password": "1234",
+    "fullName": "Mona Ibrahim (Student Affairs)",
+    "email": "affairs@example.com",
+    "role": "STAFF"
+  },
+  {
+    "_id": "6b065dfa3ebdaf14e4b1d558",
+    "studentId": "2026001",
+    "name": "Late registration fine",
+    "amount": 50,
+    "status": "notstarted",
+    "doc": null,
+    "reason": "",
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "dc5b3478828a638c9cbc4bb8",
+    "username": "student3",
+    "password": "1234",
+    "fullName": "Fatima Mohamed Osman",
+    "email": "fatima@example.com",
+    "role": "STUDENT"
+  },
+  {
+    "_id": "656846f46d5355de4cd42189",
+    "username": "student4",
+    "password": "1234",
+    "fullName": "Omar Abdullahi Farah",
+    "email": "omar@example.com",
+    "role": "STUDENT"
+  },
+  {
+    "_id": "c525a0b2365726caa5daad9c",
+    "username": "student5",
+    "password": "1234",
+    "fullName": "Grace Wanjiku Kamau",
+    "email": "grace@example.com",
+    "role": "STUDENT"
+  },
+  {
+    "_id": "105103e07b6cebc69a3b1b93",
+    "username": "student6",
+    "password": "1234",
+    "fullName": "Yusuf Ibrahim Danjuma",
+    "email": "yusuf@example.com",
+    "role": "STUDENT"
+  },
+  {
+    "_id": "44a3672168adf08af429c0f9",
+    "username": "student7",
+    "password": "1234",
+    "fullName": "Layla Hamdan Al-Sayed",
+    "email": "layla@example.com",
+    "role": "STUDENT"
+  },
+  {
+    "_id": "c5ddcb3e3a6931969df47232",
+    "username": "student8",
+    "password": "1234",
+    "fullName": "Kwame Mensah Asante",
+    "email": "kwame@example.com",
+    "role": "STUDENT"
+  },
+  {
+    "_id": "840267336c27cd24f1526971",
+    "username": "student9",
+    "password": "1234",
+    "fullName": "Sara Tesfaye Alemu",
+    "email": "sara@example.com",
+    "role": "STUDENT"
+  },
+  {
+    "_id": "67a139e283feb613373e9618",
+    "username": "student10",
+    "password": "1234",
+    "fullName": "Hassan Mahmoud Jaber",
+    "email": "hassan@example.com",
+    "role": "STUDENT"
+  },
+  {
+    "_id": "945f6bc26b09e45c53fbb4d5",
+    "username": "student11",
+    "password": "1234",
+    "fullName": "Zainab Bello Musa",
+    "email": "zainab@example.com",
+    "role": "STUDENT"
+  },
+  {
+    "_id": "840fb39f4ba1af3796b60945",
+    "username": "student12",
+    "password": "1234",
+    "fullName": "Mohamed Salah Eldin",
+    "email": "mohamed@example.com",
+    "role": "STUDENT"
+  }
+]

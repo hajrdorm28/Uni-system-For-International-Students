@@ -1,0 +1,52 @@
+[
+  {
+    "_id": "6b065e553ebdaf14e4b1d55e",
+    "studentId": "2026001",
+    "name": "Late registration fine",
+    "amount": 50,
+    "status": "notstarted",
+    "doc": null,
+    "reason": "",
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "8b3e1fd345a34836a2e931c0",
+    "studentId": "2026003",
+    "name": "Late registration fine",
+    "amount": 50,
+    "status": "notstarted",
+    "doc": null,
+    "reason": "",
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "bb0d8bb5a2594ee2c244a76e",
+    "studentId": "2026006",
+    "name": "Late registration fine",
+    "amount": 50,
+    "status": "notstarted",
+    "doc": null,
+    "reason": "",
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "7f38049d813e01b40b7c9149",
+    "studentId": "2026009",
+    "name": "Late registration fine",
+    "amount": 50,
+    "status": "notstarted",
+    "doc": null,
+    "reason": "",
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "10ddcd8d032c94de30f79373",
+    "studentId": "2026012",
+    "name": "Late registration fine",
+    "amount": 50,
+    "status": "notstarted",
+    "doc": null,
+    "reason": "",
+    "createdAt": "2026-11-25T00:00:00Z"
+  }
+]
