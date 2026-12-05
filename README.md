@@ -539,7 +539,7 @@ erDiagram
 # Word (.docx) print format per service
 
 Staff can upload a Word file for any service (*Services* page > *Edit* > **Print format (Word file)**). It is the page the student prints.
-Write placeholders where the data must appear; each student gets his own filled copy automatically when he clicks **Print paper**:
+Write placeholders where the data must appear; each student gets his own filled copy automatically when he clicks **Print paper**. The page shows the filled Word file and opens the print dialog; the student chooses **Save as PDF** (it needs internet for the `docx-preview` library from a CDN, and pop-ups allowed):
 
 | Placeholder | Filled with |
 |-------------|-------------|
@@ -553,8 +553,7 @@ Write placeholders where the data must appear; each student gets his own filled 
 
 - Placeholders work in the body, tables, text boxes, headers and footers, and keep the formatting of the text around them. Unknown placeholders stay as typed.
 - The amount is the student's own fee for Enrollment / Book / Residency, and the service fee for every other service.
-- *Preview with sample data* on the same screen downloads the file filled with a made-up student, to check the layout.
 - A service without an uploaded file still prints the website's standard page. Additional fees (added per student) always use the standard page.
 - API: `POST/GET/DELETE api/staff/services/{id}/template`, `GET api/staff/services/{id}/template/sample`, `GET api/student/services/{key}/paper`. The student's service rows now carry `hasTemplate`.
-- Database: a new table `ServiceTemplates` (created automatically by `SchemaUpgrader`). Files are stored in the uploads folder. No new NuGet package is needed.
+- Database: a new table `ServiceTemplates` (created automatically by `SchemaUpgrader`). Files are stored in the uploads folder. No new NuGet package is needed .
 

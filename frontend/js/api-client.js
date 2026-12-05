@@ -112,6 +112,6 @@
     deleteTemplate: (id) => request('DELETE', '/api/staff/services/' + id + '/template'),
     templateFile: (id) => request('GET', '/api/staff/services/' + id + '/template', { blob: true }),
     templateSample: (id) => request('GET', '/api/staff/services/' + id + '/template/sample', { blob: true }),
-    paper: (serviceKey) => request('GET', '/api/student/services/' + encodeURIComponent(serviceKey) + '/paper', { blob: true })   // filled .docx; 404 no_template when staff uploaded none
+    paper: (serviceKey) => request('GET', '/api/student/services/' + encodeURIComponent(serviceKey) + '/paper', { blob: true })   // filled .docx (the page shows it and opens the print dialog); 404 no_template when staff uploaded none
   };
 })(window);

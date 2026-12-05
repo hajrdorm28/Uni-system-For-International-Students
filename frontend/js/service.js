@@ -66,15 +66,37 @@
       '</div></section>';
   }
 
+  /* Show the filled Word file in a new window and open the print dialog (choose "Save as PDF"). */
+  async function printDocx(blob, title) {
+    const w = window.open('', '_blank');
+    if (!w) { App.toast(t('sv.popup'), 'bad'); return; }
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:-99999px;top:0';
+    document.body.appendChild(box);
+    try {
+      await docx.renderAsync(blob, box, box, { inWrapper: false, ignoreWidth: false });
+      w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title>' +
+        '<style>body{margin:0;background:#fff}@page{margin:0}</style></head><body>' + box.innerHTML + '</body></html>');
+      w.document.close();
+      let printed = false;
+      const go = function () { if (printed) return; printed = true; w.print(); };
+      w.onload = function () { setTimeout(go, 500); };
+      setTimeout(go, 1500);
+    } catch (e) {
+      w.close();
+      throw e;
+    } finally {
+      box.remove();
+    }
+  }
+
   /* If staff uploaded a Word format for this service, the server fills it with this student's name and the amount. */
   async function printPaper() {
     const r = findRow(); if (!r) return;
     if (r.hasTemplate && r.key !== 'additional') {
       try {
         const blob = await Api.paper(r.key);
-        const me0 = App.currentUser() || user;
-        App.saveBlob(blob, r.key + '-' + (me0.studentNo || 'paper') + '.docx');
-        App.toast(t('sv.docx.ok'), 'ok');
+        await printDocx(blob, r.label);
         return;
       } catch (ex) {
         if (ex.code !== 'no_template') { App.toast(ex.message || t('sv.docx.fail'), 'bad'); return; }

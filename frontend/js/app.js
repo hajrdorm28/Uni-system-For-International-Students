@@ -364,7 +364,7 @@
     'db.svc.tpl.bad': ['Please choose a .docx file up to 5 MB.', 'اختر ملف .docx بحجم أقصى 5 ميجابايت.'],
     'db.svc.tpl.noph': ['Uploaded, but no {{placeholders}} were found in the file, so every student will get the same page.', 'تم الرفع، لكن لم يتم العثور على أي {{متغيرات}} في الملف، فسيحصل كل الطلاب على نفس الورقة.'],
     'db.svc.tpl.unknown': ['Unknown placeholders (they stay as typed):', 'متغيرات غير معروفة (ستبقى كما كُتبت):'],
-    'sv.docx.ok': ['Your paper was downloaded. Open it, print it, sign it, then upload the receipt.', 'تم تحميل الورقة. افتحها واطبعها ووقّعها ثم ارفع الإيصال.'],
+    'sv.docx.ok': ['Choose "Save as PDF" (or print), sign the paper, then upload the receipt.', 'اختر "حفظ كـ PDF" (أو اطبع)، ووقّع الورقة ثم ارفع الإيصال.'],
     'sv.docx.fail': ['The paper could not be prepared. Please try again.', 'تعذر تجهيز الورقة. حاول مرة أخرى.'],
     'db.f.fees': ['Fees (USD)', 'الرسوم (دولار)'],
     'db.col.registered': ['Registered', 'تاريخ التسجيل'],
