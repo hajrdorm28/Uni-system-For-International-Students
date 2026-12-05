@@ -47,7 +47,7 @@
         const extra = r.status === 'rejected' && r.reason ? '<span class="svc-tile__note">' + esc(r.reason) + '</span>' : '';
       return '<a class="svc-tile svc-tile--' + esc(r.status) + '" href="' + href + '">' +
         '<span class="svc-tile__ico">' + App.icon(r.key, 26) + '</span>' +
-          '<span class="svc-tile__name">' + esc(r.label || t('svc.' + r.key)) + '</span>' +
+          '<span class="svc-tile__name">' + esc(App.rowLabel(r)) + '</span>' +
         '<span class="svc-tile__amt">' + esc(amount) + '</span>' + extra +
         '<span class="svc-tile__foot">' + App.badge(r.status) + '<span class="svc-tile__go">' + App.icon('arrow', 18) + '</span></span></a>';
     }).join('') + '</div>';

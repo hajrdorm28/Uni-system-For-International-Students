@@ -323,7 +323,46 @@
     'db.students': ['Students', 'الطلاب'],
     'db.review': ['Document review', 'مراجعة المستندات'],
     'db.meetings': ['Meetings', 'الاجتماعات'],
-    'db.reports': ['Fee reports', 'تقارير الرسوم'],
+    'db.reports': ['Fees & payments', 'الرسوم والمدفوعات'],
+    'db.services': ['Services', 'الخدمات'],
+    'db.svc.sub': ['Rename services, change their fee, switch them off or add new ones. Students see the changes right away.', 'عدّل أسماء الخدمات ورسومها أو أوقفها أو أضف خدمات جديدة. تظهر التغييرات للطلاب فورًا.'],
+    'db.svc.add': ['+ Add service', '+ إضافة خدمة'],
+    'db.svc.edit': ['Edit service', 'تعديل الخدمة'],
+    'db.svc.new': ['Add a new service', 'إضافة خدمة جديدة'],
+    'db.svc.name': ['Name (English)', 'الاسم (بالإنجليزية)'],
+    'db.svc.nameAr': ['Name (Arabic)', 'الاسم (بالعربية)'],
+    'db.svc.desc': ['What the student must do (English)', 'المطلوب من الطالب (بالإنجليزية)'],
+    'db.svc.descAr': ['What the student must do (Arabic)', 'المطلوب من الطالب (بالعربية)'],
+    'db.svc.amount': ['Fee (USD, 0 = no fee)', 'الرسوم (دولار، 0 = بدون رسوم)'],
+    'db.svc.status': ['Status', 'الحالة'],
+    'db.svc.on': ['Active', 'مفعّلة'],
+    'db.svc.off': ['Switched off', 'متوقفة'],
+    'db.svc.started': ['Students who started', 'الطلاب الذين بدأوا'],
+    'db.svc.col.fee': ['Fee', 'الرسوم'],
+    'db.svc.col.desc': ['Description', 'الوصف'],
+    'db.svc.builtin': ['Built-in', 'أساسية'],
+    'db.svc.applyAll': ['Also set this fee for all existing students', 'تطبيق هذه الرسوم على كل الطلاب الحاليين أيضًا'],
+    'db.svc.hint': ['Changing the fee affects new payments only. What students already paid is not changed.', 'تغيير الرسوم يؤثر على المدفوعات الجديدة فقط. لا يتغير ما دفعه الطلاب بالفعل.'],
+    'db.svc.hintFee': ['The fee is stored per student. New students start with this amount; tick the box to update everyone.', 'الرسوم محفوظة لكل طالب. يبدأ الطلاب الجدد بهذا المبلغ، وفعّل الخيار لتحديث الجميع.'],
+    'db.svc.dup': ['A service with this name already exists.', 'توجد خدمة بنفس الاسم.'],
+    'db.svc.saved': ['Service saved.', 'تم حفظ الخدمة.'],
+    'db.svc.created': ['Service added. Students can see it now.', 'تمت إضافة الخدمة وهي ظاهرة للطلاب الآن.'],
+    'db.svc.delete': ['Delete service', 'حذف الخدمة'],
+    'db.svc.deleteAsk': ['Delete the service', 'هل تريد حذف الخدمة'],
+    'db.svc.deleted': ['Service deleted.', 'تم حذف الخدمة.'],
+    'db.f.fees': ['Fees (USD)', 'الرسوم (دولار)'],
+    'db.col.registered': ['Registered', 'تاريخ التسجيل'],
+    'db.col.paidSince': ['Paid since registration', 'المدفوع منذ التسجيل'],
+    'db.col.lastpay': ['Last payment', 'آخر دفعة'],
+    'db.col.payments': ['Payments', 'الدفعات'],
+    'db.pay.registered': ['Registered on', 'مسجل بتاريخ'],
+    'db.pay.total': ['Total paid so far', 'إجمالي المدفوع حتى الآن'],
+    'db.pay.unpaid': ['Still to pay', 'المتبقي للسداد'],
+    'db.pay.history': ['Payment history', 'سجل المدفوعات'],
+    'db.pay.none': ['No payment has been approved for this student yet.', 'لم يتم اعتماد أي دفعة لهذا الطالب بعد.'],
+    'db.pay.receipt': ['Receipt', 'الإيصال'],
+    'db.pay.sub': ['Approved payments since each student was registered.', 'المدفوعات المعتمدة منذ تسجيل كل طالب.'],
+    'sv.req.custom': ['Complete this service, sign the paper and upload the signed paper or receipt.', 'أتمّ هذه الخدمة ووقّع على الورقة ثم ارفع الورقة الموقعة أو الإيصال.'],
     'db.hello': ['Welcome back', 'مرحبًا بعودتك'],
     'db.s.students': ['Registered students', 'الطلاب المسجلون'],
     'db.s.pending': ['Documents to review', 'مستندات للمراجعة'],
@@ -440,6 +479,17 @@
   }
   function initials(name) {
     return String(name || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase();
+  }
+  /* Service name in the current language (the API sends name + Arabic name; falls back to the built-in translation) */
+  function rowLabel(r) {
+    if (lang === 'ar' && r.labelAr) return r.labelAr;
+    return r.label || t('svc.' + r.key);
+  }
+  function rowDescription(r) {
+    const d = lang === 'ar' ? (r.descriptionAr || r.description) : (r.description || '');
+    if (d) return d;
+    const k = 'sv.req.' + r.key;
+    return t(k) !== k ? t(k) : t('sv.req.custom');
   }
   function badge(status) { return '<span class="badge badge--' + esc(status) + '">' + esc(t('st.' + status)) + '</span>'; }
   function nextId(arr) { return arr.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1; }
@@ -684,6 +734,6 @@
     t: t, applyI18n: applyI18n, setLang: setLang, lang: function () { return lang; },
     esc: esc, money: money, fmtDate: fmtDate, fmtDateTime: fmtDateTime, initials: initials, badge: badge, nextId: nextId, addDays: addDays,
     currentUser: currentUser, logout: logout, requireAuth: requireAuth,
-        previewUpload: previewUpload, renderHeader: renderHeader, logosHtml: logosHtml, icon: icon, fillIcons: fillIcons, toast: toast, modal: modal
+        rowLabel: rowLabel, rowDescription: rowDescription, previewUpload: previewUpload, renderHeader: renderHeader, logosHtml: logosHtml, icon: icon, fillIcons: fillIcons, toast: toast, modal: modal
   };
 })(window);

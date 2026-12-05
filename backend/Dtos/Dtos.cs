@@ -50,7 +50,7 @@ public record StaffDto(int Id, string StaffNo, string FullName, string Email, st
 public record UploadDto(int Id, string FileName, string ContentType, long Size, DateTime Date);
 
 public record ServiceRowDto(string Key, int? FeeId, string? Label, decimal Amount, ServiceStatus Status,
-    string? Reason, DateOnly? Due, UploadDto? Upload);
+    string? Reason, DateOnly? Due, UploadDto? Upload, string? LabelAr = null, string? Description = null, string? DescriptionAr = null);
 
 public record ProgressDto(int Done, int Total, int Pct);
 public record FeeTotalsDto(decimal Total, decimal Paid, decimal Unpaid);
@@ -77,7 +77,8 @@ public class StudentUpsertRequest
     [Range(0, 1_000_000)] public decimal? ResidencyFee { get; set; }
 }
 
-public record StudentListItemDto(StudentDto Student, ProgressDto Progress, int PendingCount, FeeTotalsDto Fees);
+public record StudentListItemDto(StudentDto Student, ProgressDto Progress, int PendingCount, FeeTotalsDto Fees,
+    DateTime RegisteredAt = default, DateTime? LastPaymentAt = null);
 public record StudentDetailsDto(StudentDto Student, List<ServiceRowDto> Services, ProgressDto Progress, FeeTotalsDto Fees);
 public record CreatedStudentDto(StudentDto Student, string FirstLoginPasscode);
 public record BulkResultDto(int Created, int Skipped, List<CreatedStudentDto> Students);
@@ -91,7 +92,7 @@ public class AddFeeRequest
 
 // ---------- Staff: documents ----------
 public record ReviewItemDto(int DocumentId, int StudentId, string StudentNo, string StudentName, string ServiceKey, int? FeeId,
-    string Label, string FileName, DateTime Date, ServiceStatus Status, string? Note);
+    string Label, string FileName, DateTime Date, ServiceStatus Status, string? Note, string? LabelAr = null);
 
 public class DecisionRequest
 {
@@ -125,7 +126,29 @@ public record AnnouncementDto(int Id, string Subject, string Body, string Audien
 public record EmailLogDto(int Id, string Subject, string To, DateTime Time, string Kind, bool EmailSent);
 
 // ---------- Staff: reports ----------
-public record FeeReportRowDto(int StudentId, string StudentNo, string FullName, decimal Total, decimal Paid, decimal Unpaid);
+public record FeeReportRowDto(int StudentId, string StudentNo, string FullName, decimal Total, decimal Paid, decimal Unpaid,
+    DateTime RegisteredAt = default, int PaymentsCount = 0, DateTime? LastPaymentAt = null);
+
+// ---------- Staff: payments history ----------
+public record PaymentDto(int Id, string ServiceKey, string Label, decimal Amount, DateTime PaidAt, int? DocumentId);
+/// <summary>Everything one student has paid since being registered at the faculty, plus what is still owed.</summary>
+public record StudentPaymentsDto(StudentDto Student, DateTime RegisteredAt, FeeTotalsDto Totals, List<PaymentDto> Payments, List<ServiceRowDto> Outstanding);
+
+// ---------- Staff: service catalogue ----------
+public record ServiceDefinitionDto(int Id, string Key, string Name, string NameAr, string Description, string DescriptionAr,
+    decimal Amount, bool IsActive, bool IsSystem, int SortOrder, int StudentsStarted);
+
+public class ServiceSaveRequest
+{
+    [Required, StringLength(120)] public string Name { get; set; } = "";
+    [StringLength(120)] public string? NameAr { get; set; }
+    [StringLength(1000)] public string? Description { get; set; }
+    [StringLength(1000)] public string? DescriptionAr { get; set; }
+    [Range(0, 1_000_000)] public decimal Amount { get; set; }
+    public bool IsActive { get; set; } = true;
+    /// <summary>Enrollment / book / residency only: also set this amount on every existing student.</summary>
+    public bool ApplyToAll { get; set; }
+}
 public record FeeReportDto(List<FeeReportRowDto> Items, FeeTotalsDto Totals);
 
 // ---------- Public ----------

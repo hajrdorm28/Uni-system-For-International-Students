@@ -16,7 +16,10 @@ public class StudentController(AppDbContext db, AccountService accounts, PrintSe
 
     IQueryable<Student> Full() => db.Students.Include(s => s.User)
         .Include(s => s.Services).ThenInclude(r => r.Documents)
-        .Include(s => s.Fees).ThenInclude(f => f.Documents);
+        .Include(s => s.Fees).ThenInclude(f => f.Documents)
+        .Include(s => s.Payments);
+
+    Task<List<ServiceDefinition>> Defs() => db.ServiceDefinitions.AsNoTracking().OrderBy(d => d.SortOrder).ThenBy(d => d.Id).ToListAsync();
 
     [HttpGet("me")]
     public async Task<StudentDto> Me()
@@ -29,8 +32,8 @@ public class StudentController(AppDbContext db, AccountService accounts, PrintSe
     public async Task<StudentServicesResponse> Services()
     {
         var s = await Full().AsSplitQuery().FirstOrDefaultAsync(x => x.Id == User.UserId()) ?? throw ApiException.NotFound();
-        var rows = Mapping.Rows(s);
-        return new StudentServicesResponse(rows, Mapping.Progress(rows), Mapping.Totals(rows));
+        var rows = Mapping.Rows(s, await Defs());
+        return new StudentServicesResponse(rows, Mapping.Progress(rows), Mapping.Totals(rows, s.Payments));
     }
 
     /// <summary>Upload the signed paper / payment receipt (multipart/form-data). PDF, PNG or JPEG up to 5 MB.</summary>
@@ -39,7 +42,9 @@ public class StudentController(AppDbContext db, AccountService accounts, PrintSe
     public async Task<ServiceRowDto> Upload([FromForm] UploadRequest req)
     {
         var me = User.UserId();
-        if (!ServiceKeys.IsValid(req.ServiceKey)) throw ApiException.Validation("serviceKey", "Unknown service.");
+        var isAdditional = req.ServiceKey == ServiceKeys.Additional;
+        var def = isAdditional ? null : await db.ServiceDefinitions.AsNoTracking().FirstOrDefaultAsync(d => d.Key == req.ServiceKey);
+        if (!isAdditional && def == null) throw ApiException.Validation("serviceKey", "Unknown service.");
 
         ServiceRecord? rec = null; Fee? fee = null;
         if (req.ServiceKey == ServiceKeys.Additional)
@@ -51,7 +56,12 @@ public class StudentController(AppDbContext db, AccountService accounts, PrintSe
         {
             if (req.FeeId != null) throw ApiException.Validation("feeId", "feeId is only for additional fees.");
             rec = await db.ServiceRecords.FirstOrDefaultAsync(r => r.StudentId == me && r.ServiceKey == req.ServiceKey);
-            if (rec == null) { rec = new ServiceRecord { StudentId = me, ServiceKey = req.ServiceKey }; db.ServiceRecords.Add(rec); }
+            if (rec == null)
+            {
+                if (!def!.IsActive) throw ApiException.Validation("serviceKey", "This service is not available right now.");
+                rec = new ServiceRecord { StudentId = me, ServiceKey = req.ServiceKey };
+                db.ServiceRecords.Add(rec);
+            }
         }
         var status = rec?.Status ?? fee!.Status;
         if (status is ServiceStatus.Pending or ServiceStatus.Completed)
@@ -73,7 +83,7 @@ public class StudentController(AppDbContext db, AccountService accounts, PrintSe
         await db.SaveChangesAsync();
 
         var s = await Full().AsSplitQuery().FirstAsync(x => x.Id == me);
-        return Mapping.Rows(s).First(r => r.Key == req.ServiceKey && r.FeeId == req.FeeId);
+        return Mapping.Rows(s, await Defs()).First(r => r.Key == req.ServiceKey && r.FeeId == req.FeeId);
     }
 
     /// <summary>The student's own uploaded file.</summary>

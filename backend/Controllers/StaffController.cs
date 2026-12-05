@@ -16,7 +16,23 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
     IQueryable<Student> Full() => db.Students.Include(s => s.User)
         .Include(s => s.Services).ThenInclude(r => r.Documents)
         .Include(s => s.Fees).ThenInclude(f => f.Documents)
+        .Include(s => s.Payments)
         .AsSplitQuery();
+
+    Task<List<ServiceDefinition>> Defs() => db.ServiceDefinitions.AsNoTracking().OrderBy(d => d.SortOrder).ThenBy(d => d.Id).ToListAsync();
+
+    /// <summary>Starting fees for a new student = the catalogue amounts staff set on the Services page.</summary>
+    async Task<Dictionary<string, decimal>> DefaultFees()
+    {
+        var d = await Defs();
+        decimal Of(string k, decimal fallback) => d.FirstOrDefault(x => x.Key == k)?.DefaultAmount ?? fallback;
+        return new Dictionary<string, decimal>
+        {
+            [ServiceKeys.Enrollment] = Of(ServiceKeys.Enrollment, 1200),
+            [ServiceKeys.Book] = Of(ServiceKeys.Book, 350),
+            [ServiceKeys.Residency] = Of(ServiceKeys.Residency, 600)
+        };
+    }
 
     [HttpGet("me")]
     public async Task<StaffDto> Me()
@@ -40,10 +56,12 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
                           || s.Nationality.ToLower().Contains(t) || s.Program.ToLower().Contains(t));
         }
         var list = await q.OrderBy(s => s.StudentNo).ToListAsync();
+        var defs = await Defs();
         return list.Select(s =>
         {
-            var rows = Mapping.Rows(s);
-            return new StudentListItemDto(s.ToDto(), Mapping.Progress(rows), rows.Count(r => r.Status == ServiceStatus.Pending), Mapping.Totals(rows));
+            var rows = Mapping.Rows(s, defs);
+            return new StudentListItemDto(s.ToDto(), Mapping.Progress(rows), rows.Count(r => r.Status == ServiceStatus.Pending), Mapping.Totals(rows, s.Payments),
+                s.User.CreatedAt, s.Payments.Count == 0 ? null : s.Payments.Max(p => p.PaidAt));
         }).ToList();
     }
 
@@ -51,8 +69,20 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
     public async Task<StudentDetailsDto> Student(int id)
     {
         var s = await Full().FirstOrDefaultAsync(x => x.Id == id) ?? throw ApiException.NotFound();
-        var rows = Mapping.Rows(s);
-        return new StudentDetailsDto(s.ToDto(), rows, Mapping.Progress(rows), Mapping.Totals(rows));
+        var rows = Mapping.Rows(s, await Defs());
+        return new StudentDetailsDto(s.ToDto(), rows, Mapping.Progress(rows), Mapping.Totals(rows, s.Payments));
+    }
+
+    /// <summary>Everything this student has paid since they were registered (newest first), plus what is still owed.</summary>
+    [HttpGet("students/{id:int}/payments")]
+    public async Task<StudentPaymentsDto> StudentPayments(int id)
+    {
+        var s = await Full().FirstOrDefaultAsync(x => x.Id == id) ?? throw ApiException.NotFound();
+        var rows = Mapping.Rows(s, await Defs());
+        var items = s.Payments.OrderByDescending(p => p.PaidAt).ThenByDescending(p => p.Id)
+            .Select(p => new PaymentDto(p.Id, p.ServiceKey, p.Label, p.Amount, p.PaidAt, p.DocumentId)).ToList();
+        var owed = rows.Where(r => r.Status != ServiceStatus.Completed && r.Amount > 0).ToList();
+        return new StudentPaymentsDto(s.ToDto(), s.User.CreatedAt, Mapping.Totals(rows, s.Payments), items, owed);
     }
 
     /// <summary>Registers a student. The first-login password is the date of birth as YYYYMMDD (hashed in the database).</summary>
@@ -63,7 +93,7 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
         if (await db.Students.AnyAsync(s => s.Passport == passport))
             throw ApiException.Conflict("duplicate_student", "A student with this passport number already exists.");
 
-        var student = Add(req, passport, await NextNumber());
+        var student = Add(req, passport, await NextNumber(), await DefaultFees());
         await notifier.NotifyAsync(new[] { student }, "Your student account is ready", AccountReadyBody, "info");
         return StatusCode(201, new CreatedStudentDto(student.ToDto(), Mapping.Digits(student.Dob)));
     }
@@ -75,13 +105,14 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
         if (items.Count is 0 or > 500) throw ApiException.Validation("items", "Send between 1 and 500 rows.");
         var known = (await db.Students.Select(s => s.Passport).ToListAsync()).ToHashSet();
         var next = await NextNumber();
+        var defaults = await DefaultFees();
         var made = new List<Student>();
         foreach (var r in items)
         {
             if (Catalog.Canonical(r.Program) == null) continue;      // not one of the three departments -> skipped
             var passport = Mapping.Normalize(r.Passport);
             if (!known.Add(passport)) continue;
-            made.Add(Add(r, passport, next++));
+            made.Add(Add(r, passport, next++, defaults));
         }
         if (made.Count > 0) await notifier.NotifyAsync(made, "Your student account is ready", AccountReadyBody, "info");
         return new BulkResultDto(made.Count, items.Count - made.Count, made.Select(m => new CreatedStudentDto(m.ToDto(), Mapping.Digits(m.Dob))).ToList());
@@ -118,7 +149,7 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
 
     const string AccountReadyBody = "Sign in with your passport number and your date of birth (YYYYMMDD) for the first login.";
 
-    Student Add(StudentUpsertRequest r, string passport, long number)
+    Student Add(StudentUpsertRequest r, string passport, long number, Dictionary<string, decimal> defaults)
     {
         var no = number.ToString();
         var dob = r.Dob!.Value;
@@ -133,9 +164,9 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
             Dob = dob,
             Faculty = Catalog.Faculty,
             Program = Department(r.Program),
-            EnrollmentFee = r.EnrollmentFee ?? 1200,
-            BookFee = r.BookFee ?? 350,
-            ResidencyFee = r.ResidencyFee ?? 600
+            EnrollmentFee = r.EnrollmentFee ?? defaults[ServiceKeys.Enrollment],
+            BookFee = r.BookFee ?? defaults[ServiceKeys.Book],
+            ResidencyFee = r.ResidencyFee ?? defaults[ServiceKeys.Residency]
         };
         foreach (var k in ServiceKeys.Base) s.Services.Add(new ServiceRecord { ServiceKey = k });
         db.Students.Add(s);
@@ -159,10 +190,12 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
     public async Task<FeeReportDto> FeeReport()
     {
         var list = await Full().OrderBy(s => s.StudentNo).ToListAsync();
+        var defs = await Defs();
         var items = list.Select(s =>
         {
-            var t = Mapping.Totals(Mapping.Rows(s));
-            return new FeeReportRowDto(s.Id, s.StudentNo, s.User.FullName, t.Total, t.Paid, t.Unpaid);
+            var t = Mapping.Totals(Mapping.Rows(s, defs), s.Payments);
+            return new FeeReportRowDto(s.Id, s.StudentNo, s.User.FullName, t.Total, t.Paid, t.Unpaid,
+                s.User.CreatedAt, s.Payments.Count, s.Payments.Count == 0 ? null : s.Payments.Max(p => p.PaidAt));
         }).ToList();
         return new FeeReportDto(items, new FeeTotalsDto(items.Sum(i => i.Total), items.Sum(i => i.Paid), items.Sum(i => i.Unpaid)));
     }

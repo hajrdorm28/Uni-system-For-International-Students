@@ -21,6 +21,7 @@ public class StaffReviewController(AppDbContext db, Notifier notifier, FileStore
         var latest = docs.GroupBy(d => (d.ServiceRecordId, d.FeeId)).Select(g => g.OrderByDescending(d => d.Id).First()).ToList();
         var ids = latest.Select(d => d.StudentId).Distinct().ToList();
         var students = await db.Students.Include(s => s.User).Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
+        var defs = await db.ServiceDefinitions.AsNoTracking().ToListAsync();
 
         var items = latest.Select(d =>
         {
@@ -28,8 +29,9 @@ public class StaffReviewController(AppDbContext db, Notifier notifier, FileStore
             var key = d.ServiceRecord?.ServiceKey ?? ServiceKeys.Additional;
             var reason = d.ServiceRecord?.Reason ?? d.Fee?.Reason;
             var s = students[d.StudentId];
-            return new ReviewItemDto(d.Id, s.Id, s.StudentNo, s.User.FullName, key, d.FeeId, Mapping.Label(key, d.Fee?.Name),
-                d.FileName, d.UploadedAt, st, st == ServiceStatus.Rejected ? reason : null);
+            return new ReviewItemDto(d.Id, s.Id, s.StudentNo, s.User.FullName, key, d.FeeId, Mapping.Label(key, d.Fee?.Name, defs),
+                d.FileName, d.UploadedAt, st, st == ServiceStatus.Rejected ? reason : null,
+                d.FeeId == null ? defs.FirstOrDefault(x => x.Key == key)?.NameAr : null);
         });
         if (!string.Equals(status, "all", StringComparison.OrdinalIgnoreCase)) items = items.Where(i => i.Status == ServiceStatus.Pending);
         return items.OrderBy(i => i.Status == ServiceStatus.Pending ? 0 : 1).ThenByDescending(i => i.DocumentId).ToList();
@@ -55,7 +57,16 @@ public class StaffReviewController(AppDbContext db, Notifier notifier, FileStore
         else { d.Fee!.Status = status; d.Fee.Reason = reason; d.Fee.UpdatedAt = DateTime.UtcNow; }
 
         var student = await db.Students.Include(s => s.User).FirstAsync(s => s.Id == d.StudentId);
-        var label = Mapping.Label(d.ServiceRecord?.ServiceKey ?? ServiceKeys.Additional, d.Fee?.Name);
+        var defs = await db.ServiceDefinitions.AsNoTracking().ToListAsync();
+        var key = d.ServiceRecord?.ServiceKey ?? ServiceKeys.Additional;
+        var label = Mapping.Label(key, d.Fee?.Name, defs);
+        if (req.Approve)
+        {
+            // Payments ledger: remember what was paid (price at this moment) and when it was approved.
+            var amount = d.ServiceRecord != null ? Mapping.ServiceAmount(student, key, defs) : d.Fee!.Amount;
+            if (amount > 0)
+                db.Payments.Add(new Payment { StudentId = student.Id, ServiceKey = key, FeeId = d.FeeId, Label = label, Amount = amount, PaidAt = DateTime.UtcNow, DocumentId = d.Id, ApprovedByUserId = User.UserId() });
+        }
         await notifier.NotifyAsync(new[] { student }, $"Your document was {(req.Approve ? "approved" : "rejected")}: {label}", note, "document");
         return NoContent();
     }

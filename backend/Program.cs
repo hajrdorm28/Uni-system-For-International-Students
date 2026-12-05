@@ -140,7 +140,9 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();                       // for production use EF migrations instead (see REPORT.md)
+    await SchemaUpgrader.CreateMissingTablesAsync(db); // adds the Services / Payments tables to a database created before they existed
     if (cfg.GetValue<bool>("Seed:Enabled")) await Seeder.RunAsync(db);
+    await SchemaUpgrader.SeedCatalogAndLedgerAsync(db); // built-in services + ledger rows for fees approved earlier
 }
 
 app.Run();

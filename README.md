@@ -513,3 +513,23 @@ erDiagram
 
 <img width="730" height="903" alt="uni_international" src="https://github.com/user-attachments/assets/4ab01bf5-d6f3-4d06-b496-8c49045edbc8" />
 
+
+---
+
+# Staff dashboard: services & payment history
+
+**Services page** (`dashboard.html#services`, API `api/staff/services`)
+
+- Staff can rename a service (English + Arabic), change its fee, edit the "what the student must do" text, and switch it on/off.
+- Staff can add new services. A new service appears on every student's profile immediately (they print the paper, upload the receipt, staff approve it, exactly like the built-in ones).
+- Fee 0 means "no fee" (like Medical Examination).
+- Enrollment / Book / Residency fees are still stored per student. Changing the fee on the Services page sets the starting amount for new students; tick *"Also set this fee for all existing students"* to update everybody. Each student's own amounts can also be edited in the *Edit student* form.
+- A switched-off service is hidden from students who have not started it. Built-in services cannot be deleted; a custom service can be deleted only while nobody has used it.
+
+**Payments history** (*Fees & payments* page, and *View* on any student; API `GET api/staff/students/{id}/payments`)
+
+- Every time staff approve a paid service / fee, a row is written to the new `Payments` table with the amount at that moment. Changing a price later never changes what a student already paid.
+- The student card shows the registration date, the total paid since registration, what is still unpaid, and every payment (date, service, amount, receipt).
+- The *Fees & payments* table and the CSV export now include the registration date, paid since registration, and last payment date.
+
+**Database**: two new tables (`ServiceDefinitions`, `Payments`). `Program.cs` calls `SchemaUpgrader`, which creates them in an existing database, adds the four built-in services, and back-fills `Payments` for fees that were approved before this update. No manual migration is needed.

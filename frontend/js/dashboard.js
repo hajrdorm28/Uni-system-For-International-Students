@@ -8,13 +8,14 @@
     const view = document.getElementById('view');
 
     /* ---------- data (loaded from the API, shaped like the old mock so the views stay unchanged) ---------- */
-    let DATA = { students: [], uploads: [], meetings: [], announcements: [], outbox: [] };
+    let DATA = { students: [], uploads: [], meetings: [], announcements: [], outbox: [], services: [] };
     async function refresh() {
-        const r = await Promise.all([Api.students(), Api.documents('all'), Api.meetings(), Api.announcements(), Api.emailLog(8)]);
+        const r = await Promise.all([Api.students(), Api.documents('all'), Api.meetings(), Api.announcements(), Api.emailLog(8), Api.staffServices()]);
         DATA = {
-            students: r[0].map(function (i) { return Object.assign({}, i.student, { progress: i.progress, pendingCount: i.pendingCount, feeTotals: i.fees }); }),
+            services: r[5],
+            students: r[0].map(function (i) { return Object.assign({}, i.student, { progress: i.progress, pendingCount: i.pendingCount, feeTotals: i.fees, registeredAt: i.registeredAt, lastPaymentAt: i.lastPaymentAt }); }),
             uploads: r[1].map(function (d) {
-                return { id: d.documentId, studentId: d.studentId, key: d.serviceKey, feeId: d.feeId, label: d.label, fileName: d.fileName, date: d.date, status: d.status, note: d.note || '' };
+                return { id: d.documentId, studentId: d.studentId, key: d.serviceKey, feeId: d.feeId, label: d.label, labelAr: d.labelAr, fileName: d.fileName, date: d.date, status: d.status, note: d.note || '' };
             }),
             meetings: r[2].map(function (m) { return Object.assign({}, m, { audience: m.audience === 'student' ? undefined : m.audience }); }),
             announcements: r[3],
@@ -24,15 +25,20 @@
     const csvInput = document.getElementById('csv-input');
     let current = (location.hash || '#overview').slice(1);
     let query = '', studentFilter = 'all', reviewFilter = 'pending';
-    const VIEWS = ['overview', 'students', 'review', 'meetings', 'notifications', 'reports'];
+    const VIEWS = ['overview', 'students', 'review', 'services', 'meetings', 'notifications', 'reports'];
     if (VIEWS.indexOf(current) < 0) current = 'overview';
 
     /* ---------- shared bits ---------- */
     function studentById(data, id) { return data.students.find(function (s) { return s.id === id; }); }
-    function serviceLabel(data, u) {
-        if (u.label && u.key === 'additional') return u.label;
-        return t('svc.' + u.key);
+    /* Service name in the current language: the API sends the name and the Arabic name staff typed in. */
+    function svcName(key, label, labelAr) {
+        if (key === 'additional') return label || t('svc.additional');
+        if (App.lang() === 'ar' && labelAr) return labelAr;
+        return label || t('svc.' + key);
     }
+    function serviceLabel(data, u) { return svcName(u.key, u.label, u.labelAr); }
+    function defName(d) { return svcName(d.key, d.name, d.nameAr); }
+    function shorten(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; }
     function pendingUploads(data) { return data.uploads.filter(function (u) { return u.status === 'pending'; }); }
     function field(id, labelKey, val, type, extra) {
         return '<div class="field"><label for="' + id + '">' + esc(t(labelKey)) + '</label><input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(val || '') + '" ' + (extra || '') + '></div>';
@@ -217,16 +223,40 @@
         } catch (ex) { err.textContent = ex.message; }
     }
 
+    function servicesView(data) {
+        const list = data.services || [];
+        const body = list.length ? list.map(function (d) {
+            const other = App.lang() === 'ar' ? d.name : d.nameAr;
+            const desc = App.lang() === 'ar' ? (d.descriptionAr || d.description) : d.description;
+            return '<tr><td class="cell-name"><strong>' + esc(defName(d)) + '</strong><small>' + esc(other || '') + (d.isSystem ? (other ? ' · ' : '') + esc(t('db.svc.builtin')) : '') + '</small></td>' +
+                '<td>' + esc(desc ? shorten(desc, 80) : '—') + '</td>' +
+                '<td>' + (d.amount ? App.money(d.amount) : esc(t('amount.none'))) + '</td>' +
+                '<td><span class="badge ' + (d.isActive ? 'badge--completed' : 'badge--not_started') + '">' + esc(t(d.isActive ? 'db.svc.on' : 'db.svc.off')) + '</span></td>' +
+                '<td>' + d.studentsStarted + '</td>' +
+                '<td><div class="row-actions"><button class="btn btn--sm btn--ghost" data-svc-edit="' + d.id + '">' + esc(t('db.edit')) + '</button>' +
+                (d.isSystem ? '' : '<button class="btn btn--sm btn--ghost" data-svc-del="' + d.id + '">' + esc(t('db.svc.delete')) + '</button>') + '</div></td></tr>';
+        }).join('') : '<tr><td colspan="6" class="empty">' + esc(t('db.none')) + '</td></tr>';
+        return '<div class="dash__head"><div><h1>' + esc(t('db.services')) + '</h1><p class="muted" style="margin:.35rem 0 0">' + esc(t('db.svc.sub')) + '</p></div>' +
+            '<button class="btn btn--primary" id="add-service" type="button">' + esc(t('db.svc.add')) + '</button></div>' +
+            '<div class="table-wrap"><table><thead><tr><th>' + esc(t('db.col.service')) + '</th><th>' + esc(t('db.svc.col.desc')) + '</th><th>' + esc(t('db.svc.col.fee')) + '</th><th>' + esc(t('db.col.status')) + '</th><th>' +
+            esc(t('db.svc.started')) + '</th><th>' + esc(t('db.col.actions')) + '</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+    }
+
     function reports(data) {
         let T = 0, P = 0, U = 0;
         const body = data.students.map(function (s) {
             const f = s.feeTotals; T += f.total; P += f.paid; U += f.unpaid;
-            return '<tr><td class="cell-name"><strong>' + esc(s.fullName) + '</strong><small>' + esc(s.studentNo) + '</small></td><td>' + App.money(f.total) + '</td>' +
-                '<td class="money-ok">' + App.money(f.paid) + '</td><td class="' + (f.unpaid ? 'money-bad' : 'money-ok') + '">' + App.money(f.unpaid) + '</td></tr>';
+            return '<tr><td class="cell-name"><strong>' + esc(s.fullName) + '</strong><small>' + esc(s.studentNo) + '</small></td>' +
+                '<td>' + esc(App.fmtDate(s.registeredAt)) + '</td><td>' + App.money(f.total) + '</td>' +
+                '<td class="money-ok">' + App.money(f.paid) + '</td><td class="' + (f.unpaid ? 'money-bad' : 'money-ok') + '">' + App.money(f.unpaid) + '</td>' +
+                '<td>' + esc(s.lastPaymentAt ? App.fmtDate(s.lastPaymentAt) : '—') + '</td>' +
+                '<td><button class="btn btn--sm btn--ghost" data-view-student="' + s.id + '">' + esc(t('db.col.payments')) + '</button></td></tr>';
         }).join('');
-        return '<div class="dash__head"><h1>' + esc(t('db.reports')) + '</h1><button class="btn btn--ghost" id="export-csv" type="button">' + esc(t('db.export')) + '</button></div>' +
-            '<div class="table-wrap"><table><thead><tr><th>' + esc(t('db.col.student')) + '</th><th>' + esc(t('db.col.total')) + '</th><th>' + esc(t('db.col.paid')) + '</th><th>' + esc(t('db.col.unpaid')) + '</th></tr></thead><tbody>' + body +
-            '</tbody><tfoot><tr><td>' + esc(t('db.totals')) + '</td><td>' + App.money(T) + '</td><td class="money-ok">' + App.money(P) + '</td><td class="money-bad">' + App.money(U) + '</td></tr></tfoot></table></div>';
+        return '<div class="dash__head"><div><h1>' + esc(t('db.reports')) + '</h1><p class="muted" style="margin:.35rem 0 0">' + esc(t('db.pay.sub')) + '</p></div>' +
+            '<button class="btn btn--ghost" id="export-csv" type="button">' + esc(t('db.export')) + '</button></div>' +
+            '<div class="table-wrap"><table><thead><tr><th>' + esc(t('db.col.student')) + '</th><th>' + esc(t('db.col.registered')) + '</th><th>' + esc(t('db.col.total')) + '</th><th>' + esc(t('db.col.paidSince')) + '</th><th>' + esc(t('db.col.unpaid')) +
+            '</th><th>' + esc(t('db.col.lastpay')) + '</th><th></th></tr></thead><tbody>' + body +
+            '</tbody><tfoot><tr><td>' + esc(t('db.totals')) + '</td><td></td><td>' + App.money(T) + '</td><td class="money-ok">' + App.money(P) + '</td><td class="money-bad">' + App.money(U) + '</td><td></td><td></td></tr></tfoot></table></div>';
     }
 
     /* ---------- render ---------- */
@@ -237,7 +267,7 @@
         const rc = document.getElementById('review-count'), n = pendingUploads(data).length;
         rc.textContent = n; rc.hidden = !n;
         App.fillIcons(document.querySelector('.sidebar'));
-        view.innerHTML = { overview: overview, students: students, review: review, meetings: meetings, notifications: notificationsView, reports: reports }[current](data);
+        view.innerHTML = { overview: overview, students: students, review: review, services: servicesView, meetings: meetings, notifications: notificationsView, reports: reports }[current](data);
     }
     function go(v) { current = v; location.hash = v; render(); }
 
@@ -250,6 +280,17 @@
             DEPARTMENTS.map(function (d) { return '<option value="' + esc(d) + '"' + (d === val ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') +
             '</select></div>';
     }
+    /* Enrollment / book / residency are charged per student. New students start from the amounts on the Services page. */
+    function feeFields(s, edit) {
+        const defs = DATA.services || [];
+        return '<h3 style="margin:.25rem 0 .5rem">' + esc(t('db.f.fees')) + '</h3><div class="field-row" style="grid-template-columns:repeat(3,1fr)">' +
+            ['enrollment', 'book', 'residency'].map(function (k) {
+                const d = defs.find(function (x) { return x.key === k; });
+                const v = edit ? s[k + 'Fee'] : (d ? d.amount : 0);
+                return '<div class="field"><label for="s-fee-' + k + '">' + esc(d ? defName(d) : t('svc.' + k)) + '</label>' +
+                    '<input id="s-fee-' + k + '" type="number" min="0" step="0.01" value="' + esc(String(v == null ? '' : v)) + '"></div>';
+            }).join('') + '</div>';
+    }
     function studentForm(s) {
         const edit = !!s; s = s || {};
         const m = App.modal(t(edit ? 'db.m.editStudent' : 'db.m.addStudent'),
@@ -258,15 +299,18 @@
             '<div class="field-row">' + field('s-email', 'pf.email', s.email, 'email', 'required') + field('s-phone', 'pf.phone', s.phone, 'tel') + '</div>' +
             '<div class="field-row">' + field('s-nat', 'pf.nationality', s.nationality) + field('s-pass', 'pf.passport', s.passport, 'text', 'required') + '</div>' +
             '<div class="field-row">' + field('s-dob', 'pf.dob', s.dob, 'date', 'required') + field('s-fac', 'pf.faculty', FACULTY, 'text', 'readonly') + '</div>' +
-            departmentSelect('s-prog', s.program) +
+            departmentSelect('s-prog', s.program) + feeFields(s, edit) +
             '<p class="field-error" id="s-err" role="alert"></p>' + foot() + '</form>');
         m.el.querySelector('#student-form').addEventListener('submit', async function (e) {
             e.preventDefault();
             const g = function (id) { return m.el.querySelector('#' + id).value.trim(); };
-            const f = { fullName: g('s-name'), email: g('s-email'), phone: g('s-phone'), nationality: g('s-nat'), passport: g('s-pass'), dob: g('s-dob'), faculty: g('s-fac'), program: g('s-prog') };
+            const fee = function (id) { const v = g(id); return v === '' ? null : Number(v); };
+            const f = { fullName: g('s-name'), email: g('s-email'), phone: g('s-phone'), nationality: g('s-nat'), passport: g('s-pass'), dob: g('s-dob'), faculty: g('s-fac'), program: g('s-prog'),
+                enrollmentFee: fee('s-fee-enrollment'), bookFee: fee('s-fee-book'), residencyFee: fee('s-fee-residency') };
             const err = m.el.querySelector('#s-err');
             if (!f.fullName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) { err.textContent = t('db.f.required'); return; }
             if (f.passport.length < 5 || String(f.dob).replace(/\D/g, '').length !== 8) { err.textContent = t('db.need'); return; }
+            if ([f.enrollmentFee, f.bookFee, f.residencyFee].some(function (n) { return n != null && !(n >= 0); })) { err.textContent = t('db.f.required'); return; }
             try {
                 if (edit) {
                     await Api.updateStudent(s.id, f);
@@ -281,6 +325,48 @@
             } catch (ex) {
                 err.textContent = ex.code === 'duplicate_student' ? t('db.dup') : ex.message;
             }
+        });
+    }
+
+    function serviceForm(def) {
+        const edit = !!def; def = def || { amount: 0, isActive: true, isSystem: false };
+        const feeKey = ['enrollment', 'book', 'residency'].indexOf(def.key) >= 0;
+        const m = App.modal(t(edit ? 'db.svc.edit' : 'db.svc.new'),
+            '<form id="svc-form" novalidate>' +
+            '<div class="field-row">' + field('sv-name', 'db.svc.name', def.name, 'text', 'required maxlength="120"') + field('sv-nameAr', 'db.svc.nameAr', def.nameAr, 'text', 'dir="rtl" maxlength="120"') + '</div>' +
+            '<div class="field"><label for="sv-desc">' + esc(t('db.svc.desc')) + '</label><textarea id="sv-desc" maxlength="1000" style="min-height:70px">' + esc(def.description || '') + '</textarea></div>' +
+            '<div class="field"><label for="sv-descAr">' + esc(t('db.svc.descAr')) + '</label><textarea id="sv-descAr" dir="rtl" maxlength="1000" style="min-height:70px">' + esc(def.descriptionAr || '') + '</textarea></div>' +
+            '<div class="field-row">' + field('sv-amount', 'db.svc.amount', String(def.amount), 'number', 'min="0" step="0.01" required') +
+            '<div class="field"><label for="sv-active">' + esc(t('db.svc.status')) + '</label><select id="sv-active">' +
+            '<option value="1"' + (def.isActive ? ' selected' : '') + '>' + esc(t('db.svc.on')) + '</option><option value="0"' + (def.isActive ? '' : ' selected') + '>' + esc(t('db.svc.off')) + '</option></select></div></div>' +
+            (feeKey ? '<label class="muted" style="display:flex;gap:.5rem;align-items:center;margin:0 0 .75rem"><input type="checkbox" id="sv-all"> ' + esc(t('db.svc.applyAll')) + '</label>' : '') +
+            '<p class="muted" style="margin:0 0 .5rem;font-size:.88rem">' + esc(t(feeKey ? 'db.svc.hintFee' : 'db.svc.hint')) + '</p>' +
+            '<p class="field-error" id="sv-err" role="alert"></p>' + foot() + '</form>');
+        m.el.querySelector('#svc-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const g = function (id) { return m.el.querySelector('#' + id).value.trim(); };
+            const err = m.el.querySelector('#sv-err');
+            const amount = g('sv-amount');
+            if (!g('sv-name') || amount === '' || !(Number(amount) >= 0)) { err.textContent = t('db.f.required'); return; }
+            const all = m.el.querySelector('#sv-all');
+            const body = { name: g('sv-name'), nameAr: g('sv-nameAr'), description: g('sv-desc'), descriptionAr: g('sv-descAr'),
+                amount: Number(amount), isActive: g('sv-active') === '1', applyToAll: !!(all && all.checked) };
+            try {
+                if (edit) await Api.updateService(def.id, body); else await Api.createService(body);
+                m.close(); App.toast(t(edit ? 'db.svc.saved' : 'db.svc.created'), 'ok'); render();
+            } catch (ex) { err.textContent = ex.code === 'duplicate_service' ? t('db.svc.dup') : ex.message; }
+        });
+    }
+
+    function deleteService(id) {
+        const d = (DATA.services || []).find(function (x) { return x.id === id; });
+        if (!d) return;
+        const m = App.modal(t('db.svc.delete'),
+            '<p>' + esc(t('db.svc.deleteAsk')) + ' <strong>' + esc(defName(d)) + '</strong>?</p><p class="field-error" id="sd-err" role="alert"></p>' +
+            '<div class="modal__foot"><button type="button" class="btn btn--ghost" data-close>' + esc(t('cancel')) + '</button><button type="button" class="btn btn--danger" id="sd-ok">' + esc(t('db.svc.delete')) + '</button></div>');
+        m.el.querySelector('#sd-ok').addEventListener('click', async function () {
+            try { await Api.deleteService(id); m.close(); App.toast(t('db.svc.deleted'), 'ok'); render(); }
+            catch (ex) { m.el.querySelector('#sd-err').textContent = ex.message; }
         });
     }
 
@@ -351,18 +437,43 @@
         render();
     }
 
+    /* Student card: details, how much they paid since they were registered (with every payment), and their services. */
     async function studentDetails(id) {
-        let det;
-        try { det = await Api.studentDetails(id); } catch (ex) { App.toast(ex.message, 'bad'); return; }
-        const s = det.student;
+        let det, pay;
+        try { const r = await Promise.all([Api.studentDetails(id), Api.studentPayments(id)]); det = r[0]; pay = r[1]; }
+        catch (ex) { App.toast(ex.message, 'bad'); return; }
+        const s = det.student, tot = pay.totals;
         const rows = det.services.map(function (r) {
-            return '<div class="svc-item"><div class="svc-item__name"><strong>' + esc(r.label || t('svc.' + r.key)) + '</strong><small>' + esc(r.amount ? App.money(r.amount) : t('amount.none')) + '</small></div>' + App.badge(r.status) + '</div>';
+            return '<div class="svc-item"><div class="svc-item__name"><strong>' + esc(svcName(r.key, r.label, r.labelAr)) + '</strong><small>' + esc(r.amount ? App.money(r.amount) : t('amount.none')) + '</small></div>' + App.badge(r.status) + '</div>';
         }).join('');
-        App.modal(s.fullName,
+        const stat = function (label, value, cls) {
+            return '<div class="stat' + (cls ? ' ' + cls : '') + '"><div class="stat__label">' + esc(label) + '</div><div class="stat__value" style="font-size:1.35rem">' + value + '</div></div>';
+        };
+        const payName = function (p) {
+            const d = (DATA.services || []).find(function (x) { return x.key === p.serviceKey; });
+            return d ? defName(d) : p.label;
+        };
+        const history = pay.payments.length
+            ? '<div class="table-wrap"><table><thead><tr><th>' + esc(t('db.col.date')) + '</th><th>' + esc(t('db.col.service')) + '</th><th>' + esc(t('db.f.amount')) + '</th><th></th></tr></thead><tbody>' +
+              pay.payments.map(function (p) {
+                  return '<tr><td>' + esc(App.fmtDate(p.paidAt)) + '</td><td>' + esc(payName(p)) + '</td><td class="money-ok">' + App.money(p.amount) + '</td><td>' +
+                      (p.documentId ? '<button type="button" class="btn btn--sm btn--ghost" data-receipt="' + p.documentId + '" data-name="' + esc(payName(p)) + '">' + esc(t('db.pay.receipt')) + '</button>' : '') + '</td></tr>';
+              }).join('') +
+              '</tbody><tfoot><tr><td colspan="2">' + esc(t('db.pay.total')) + '</td><td class="money-ok">' + App.money(tot.paid) + '</td><td></td></tr></tfoot></table></div>'
+            : '<div class="card empty">' + esc(t('db.pay.none')) + '</div>';
+        const m = App.modal(s.fullName,
             '<dl class="info-list" style="margin-bottom:1rem">' +
             [['pf.studentNo', s.studentNo], ['pf.nationality', s.nationality], ['pf.passport', s.passport], ['pf.dob', App.fmtDate(s.dob)], ['pf.faculty', s.faculty], ['pf.program', s.program], ['pf.email', s.email], ['pf.phone', s.phone]]
                 .map(function (x) { return '<div><dt>' + esc(t(x[0])) + '</dt><dd>' + esc(x[1] || '—') + '</dd></div>'; }).join('') + '</dl>' +
-            '<h3>' + esc(t('pf.services')) + '</h3>' + rows);
+            '<div class="stats" style="margin-bottom:1rem">' + stat(t('db.pay.registered'), esc(App.fmtDate(pay.registeredAt))) +
+            stat(t('db.pay.total'), App.money(tot.paid), 'stat--paid') + stat(t('db.pay.unpaid'), App.money(tot.unpaid)) + '</div>' +
+            '<h3>' + esc(t('db.pay.history')) + '</h3>' + history +
+            '<h3 style="margin-top:1.25rem">' + esc(t('pf.services')) + '</h3>' + rows);
+        m.el.classList.add('modal--wide');
+        m.el.addEventListener('click', function (ev) {
+            const b = ev.target.closest('[data-receipt]');
+            if (b) App.previewUpload({ id: Number(b.dataset.receipt), fileName: b.dataset.name || 'receipt' }, b.dataset.name || t('db.pay.receipt'));
+        });
     }
 
     /* ---------- CSV ---------- */
@@ -376,8 +487,9 @@
     async function exportReport() {
         let rep;
         try { rep = await Api.feeReport(); } catch (ex) { App.toast(ex.message, 'bad'); return; }
-        const lines = [['Student no', 'Name', 'Total (USD)', 'Paid (USD)', 'Unpaid (USD)'].map(csvCell).join(',')];
-        rep.items.forEach(function (f) { lines.push([f.studentNo, f.fullName, f.total, f.paid, f.unpaid].map(csvCell).join(',')); });
+        const day = function (v) { return v ? String(v).slice(0, 10) : ''; };
+        const lines = [['Student no', 'Name', 'Registered on', 'Total (USD)', 'Paid since registration (USD)', 'Unpaid (USD)', 'Payments', 'Last payment'].map(csvCell).join(',')];
+        rep.items.forEach(function (f) { lines.push([f.studentNo, f.fullName, day(f.registeredAt), f.total, f.paid, f.unpaid, f.paymentsCount, day(f.lastPaymentAt)].map(csvCell).join(',')); });
         download('fees-report.csv', lines.join('\r\n'));
     }
 
@@ -417,6 +529,9 @@
         else if (el.id === 'new-meeting') meetingForm();
         else if (el.id === 'new-group-meeting') meetingForm(null, 'all');
         else if (el.id === 'export-csv') exportReport();
+        else if (el.id === 'add-service') serviceForm();
+        else if (ds.svcEdit) serviceForm((DATA.services || []).find(function (x) { return x.id === Number(ds.svcEdit); }));
+        else if (ds.svcDel) deleteService(Number(ds.svcDel));
         else if (ds.edit) studentForm(studentById(DATA, Number(ds.edit)));
         else if (ds.fee) feeForm(Number(ds.fee));
         else if (ds.meet) meetingForm(Number(ds.meet));

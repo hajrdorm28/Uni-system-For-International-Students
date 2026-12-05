@@ -48,6 +48,7 @@ public class Student
     public User User { get; set; } = null!;
     public List<ServiceRecord> Services { get; set; } = new();
     public List<Fee> Fees { get; set; } = new();
+    public List<Payment> Payments { get; set; } = new();
 }
 
 public class Staff
@@ -70,6 +71,44 @@ public class ServiceRecord
 
     public Student Student { get; set; } = null!;
     public List<Document> Documents { get; set; } = new();
+}
+
+/// <summary>
+/// services collection: the catalogue staff manage from the dashboard. The four built-in services (IsSystem) keep their keys;
+/// staff can rename, re-price, switch off and add more. DefaultAmount 0 = no fee. For enrollment/book/residency the amount
+/// actually charged is still stored per student (Student.EnrollmentFee ...); DefaultAmount is what new students start with.
+/// </summary>
+public class ServiceDefinition
+{
+    public int Id { get; set; }
+    public string Key { get; set; } = "";          // medical | enrollment | book | residency | custom-...
+    public string Name { get; set; } = "";
+    public string NameAr { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string DescriptionAr { get; set; } = "";
+    public decimal DefaultAmount { get; set; }
+    public bool IsActive { get; set; } = true;
+    public bool IsSystem { get; set; }
+    public int SortOrder { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// payments ledger: one row each time staff approve a paid service / fee. The amount is a snapshot, so changing a
+/// service's price later never rewrites what a student has already paid.
+/// </summary>
+public class Payment
+{
+    public int Id { get; set; }
+    public int StudentId { get; set; }
+    public string ServiceKey { get; set; } = "";
+    public int? FeeId { get; set; }                 // set for additional fees
+    public string Label { get; set; } = "";         // service / fee name at the time of payment
+    public decimal Amount { get; set; }
+    public DateTime PaidAt { get; set; } = DateTime.UtcNow;
+    public int? DocumentId { get; set; }            // the approved receipt
+    public int? ApprovedByUserId { get; set; }
+    public Student Student { get; set; } = null!;
 }
 
 /// <summary>fees collection: additional fees added by staff (same status workflow as a service).</summary>

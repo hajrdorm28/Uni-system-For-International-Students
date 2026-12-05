@@ -17,16 +17,30 @@ public static class Mapping
         return d == null ? null : new UploadDto(d.Id, d.FileName, d.ContentType, d.Size, d.UploadedAt);
     }
 
-    /// <summary>Student must be loaded with Services(.Documents) and Fees(.Documents) when uploads are needed.</summary>
-    public static List<ServiceRowDto> Rows(Student s)
+    /// <summary>What this student is charged for a service: per-student for enrollment/book/residency, the catalogue amount otherwise.</summary>
+    public static decimal ServiceAmount(Student s, string key, IReadOnlyList<ServiceDefinition> defs) => key switch
+    {
+        ServiceKeys.Enrollment => s.EnrollmentFee,
+        ServiceKeys.Book => s.BookFee,
+        ServiceKeys.Residency => s.ResidencyFee,
+        _ => defs.FirstOrDefault(d => d.Key == key)?.DefaultAmount ?? 0m
+    };
+
+    /// <summary>
+    /// Student must be loaded with Services(.Documents) and Fees(.Documents) when uploads are needed.
+    /// A service that staff switched off is hidden, unless the student already started it.
+    /// </summary>
+    public static List<ServiceRowDto> Rows(Student s, IReadOnlyList<ServiceDefinition> defs)
     {
         var rows = new List<ServiceRowDto>();
-        foreach (var key in ServiceKeys.Base)
+        foreach (var d in defs.OrderBy(x => x.SortOrder).ThenBy(x => x.Id))
         {
-            var rec = s.Services.FirstOrDefault(x => x.ServiceKey == key);
-            var amount = key switch { ServiceKeys.Enrollment => s.EnrollmentFee, ServiceKeys.Book => s.BookFee, ServiceKeys.Residency => s.ResidencyFee, _ => 0m };
-            rows.Add(new ServiceRowDto(key, null, null, amount, rec?.Status ?? ServiceStatus.NotStarted,
-                rec is { Status: ServiceStatus.Rejected } ? rec.Reason : null, null, rec == null ? null : Latest(rec.Documents)));
+            var rec = s.Services.FirstOrDefault(x => x.ServiceKey == d.Key);
+            var status = rec?.Status ?? ServiceStatus.NotStarted;
+            if (!d.IsActive && status == ServiceStatus.NotStarted) continue;
+            rows.Add(new ServiceRowDto(d.Key, null, d.Name, ServiceAmount(s, d.Key, defs), status,
+                rec is { Status: ServiceStatus.Rejected } ? rec.Reason : null, null, rec == null ? null : Latest(rec.Documents),
+                d.NameAr, d.Description, d.DescriptionAr));
         }
         foreach (var f in s.Fees.OrderBy(x => x.Id))
             rows.Add(new ServiceRowDto(ServiceKeys.Additional, f.Id, f.Name, f.Amount, f.Status,
@@ -40,21 +54,16 @@ public static class Mapping
         return new ProgressDto(done, rows.Count, rows.Count == 0 ? 0 : (int)Math.Round(done * 100.0 / rows.Count, MidpointRounding.AwayFromZero));
     }
 
-    public static FeeTotalsDto Totals(List<ServiceRowDto> rows)
+    /// <summary>Paid = what the student actually paid (the payments ledger). Unpaid = current price of everything not completed yet.</summary>
+    public static FeeTotalsDto Totals(List<ServiceRowDto> rows, IEnumerable<Payment> payments)
     {
-        var total = rows.Sum(r => r.Amount);
-        var paid = rows.Where(r => r.Status == ServiceStatus.Completed).Sum(r => r.Amount);
-        return new FeeTotalsDto(total, paid, total - paid);
+        var paid = payments.Sum(p => p.Amount);
+        var unpaid = rows.Where(r => r.Status != ServiceStatus.Completed).Sum(r => r.Amount);
+        return new FeeTotalsDto(paid + unpaid, paid, unpaid);
     }
 
-    public static string Label(string key, string? name) => key == ServiceKeys.Additional ? name ?? "Additional fee" : key switch
-    {
-        ServiceKeys.Medical => "Medical Examination",
-        ServiceKeys.Enrollment => "Enrollment Fees",
-        ServiceKeys.Book => "Book Fees",
-        ServiceKeys.Residency => "Residency Fees",
-        _ => key
-    };
+    public static string Label(string key, string? feeName, IReadOnlyList<ServiceDefinition> defs) =>
+        key == ServiceKeys.Additional ? feeName ?? "Additional fee" : defs.FirstOrDefault(d => d.Key == key)?.Name ?? key;
 
     public static string Normalize(string? v) => new string((v ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
     public static string Digits(DateOnly d) => d.ToString("yyyyMMdd");

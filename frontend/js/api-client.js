@@ -101,6 +101,11 @@
     announcements: () => get('/api/staff/announcements'),
     sendAnnouncement: (v) => post('/api/staff/announcements', v),
     emailLog: (limit) => get('/api/staff/notifications/log?limit=' + (limit || 8)),
-    feeReport: () => get('/api/staff/reports/fees')
+    feeReport: () => get('/api/staff/reports/fees'),
+    studentPayments: (id) => get('/api/staff/students/' + id + '/payments'),          // { student, registeredAt, totals, payments[], outstanding[] }
+    staffServices: () => get('/api/staff/services'),
+    createService: (v) => post('/api/staff/services', v),
+    updateService: (id, v) => request('PUT', '/api/staff/services/' + id, { json: v }),
+    deleteService: (id) => request('DELETE', '/api/staff/services/' + id)
   };
 })(window);

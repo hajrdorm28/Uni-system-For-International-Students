@@ -15,12 +15,13 @@
 
     let rows = [];
     function findRow() {
-        return rows.find(function (r) { return r.key === key && (r.feeId || null) === (feeId || null); });
+        const r = rows.find(function (x) { return x.key === key && (x.feeId || null) === (feeId || null); });
+        return r ? Object.assign({}, r, { label: App.rowLabel(r) }) : r;
     }
     async function load() {
         try {
             const r = await Api.services();
-            rows = r.services.map(function (x) { return Object.assign({}, x, { label: x.label || t('svc.' + x.key) }); });
+            rows = r.services;
         } catch (e) { rows = []; }
         render();
     }
@@ -46,7 +47,7 @@
       return;
     }
     document.title = r.label + ' — ' + t('brand');
-    const isFee = r.key !== 'medical';
+    const isFee = r.key === 'additional' || r.amount > 0;
     const canUpload = r.status === 'not_started' || r.status === 'rejected';
     const amount = r.amount ? App.money(r.amount) : '';
     root.innerHTML =
@@ -54,7 +55,7 @@
       '<h1 class="service-title"><span class="service-title__ico">' + App.icon(r.key, 28) + '</span>' + esc(r.label) + '</h1>' +
       '<section class="card service-detail">' +
       '<div class="service-detail__head"><h2>' + esc(r.label) + '</h2>' + App.badge(r.status) + '</div>' +
-      '<p class="service-req">' + esc(t('sv.req.' + r.key)) + (amount ? ' <strong>' + esc(t('sv.paper.amount')) + ': ' + esc(amount) + '</strong>' : '') + '</p>' +
+      '<p class="service-req">' + esc(r.key === 'additional' ? t('sv.req.additional') : App.rowDescription(r)) + (amount ? ' <strong>' + esc(t('sv.paper.amount')) + ': ' + esc(amount) + '</strong>' : '') + '</p>' +
       statusBlock(r) +
       '<h3>' + esc(t('sv.what')) + '</h3>' +
       '<ol class="service-steps"><li>' + esc(t('sv.s1')) + '</li><li>' + esc(t(isFee ? 's2.fee' : 's2.req')) + '</li><li>' + esc(t('sv.s3')) + '</li><li>' + esc(t('sv.s4')) + '</li></ol>' +
