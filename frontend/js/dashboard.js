@@ -242,6 +242,14 @@
     function go(v) { current = v; location.hash = v; render(); }
 
     /* ---------- modals ---------- */
+    /* The system serves one faculty with three departments (the API enforces the same list). */
+    const FACULTY = 'Faculty of Computers & Information';
+    const DEPARTMENTS = ['Information Systems', 'Computer Science', 'Information Technology'];
+    function departmentSelect(id, val) {
+        return '<div class="field"><label for="' + id + '">' + esc(t('pf.dept')) + '</label><select id="' + id + '" required>' +
+            DEPARTMENTS.map(function (d) { return '<option value="' + esc(d) + '"' + (d === val ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') +
+            '</select></div>';
+    }
     function studentForm(s) {
         const edit = !!s; s = s || {};
         const m = App.modal(t(edit ? 'db.m.editStudent' : 'db.m.addStudent'),
@@ -249,8 +257,8 @@
             field('s-name', 'db.f.name', s.fullName, 'text', 'required') +
             '<div class="field-row">' + field('s-email', 'pf.email', s.email, 'email', 'required') + field('s-phone', 'pf.phone', s.phone, 'tel') + '</div>' +
             '<div class="field-row">' + field('s-nat', 'pf.nationality', s.nationality) + field('s-pass', 'pf.passport', s.passport, 'text', 'required') + '</div>' +
-            '<div class="field-row">' + field('s-dob', 'pf.dob', s.dob, 'date', 'required') + field('s-fac', 'pf.faculty', s.faculty) + '</div>' +
-            field('s-prog', 'pf.program', s.program) +
+            '<div class="field-row">' + field('s-dob', 'pf.dob', s.dob, 'date', 'required') + field('s-fac', 'pf.faculty', FACULTY, 'text', 'readonly') + '</div>' +
+            departmentSelect('s-prog', s.program) +
             '<p class="field-error" id="s-err" role="alert"></p>' + foot() + '</form>');
         m.el.querySelector('#student-form').addEventListener('submit', async function (e) {
             e.preventDefault();

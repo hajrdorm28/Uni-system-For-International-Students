@@ -3,14 +3,7 @@
 Open `index.html` in a browser, or run `python3 -m http.server` in this folder.
 
 ## Demo accounts
-| Role | Sign in at | Username / ID | Secret |
-|---|---|---|---|
-| Student | `login.html` | Passport `A12345678` | Date of birth `20050417` (first login) |
-| Staff | `staff-login.html` | `staff01` | `staff123` |
-
-Reset-password demo: open `forgot.html`, enter `A12345678` + `amina.okafor@example.com`
-(staff: `forgot.html?role=staff`, `staff01` + `mona.hassan@university.example`).
-The reset link is shown in a "Demo only" box because no real email is sent.
+See `../RUNNING.md` (the data now comes from the API in `../backend`, not from the browser).
 
 ## Pages
 | Page | Script | Purpose |

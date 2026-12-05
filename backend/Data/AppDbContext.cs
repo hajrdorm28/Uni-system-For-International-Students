@@ -1,5 +1,6 @@
 ﻿using IsusApi.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace IsusApi.Data;
 
@@ -86,5 +87,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
 
         b.Entity<PrintLog>(e => e.HasIndex(x => x.ReferenceNo).IsUnique());
+
+        // Every DateTime in this app is UTC. PostgreSQL (timestamptz) rejects other kinds, and SQLite hands back "Unspecified",
+        // so normalise both directions once, here.
+        var utc = new ValueConverter<DateTime, DateTime>(
+            v => v.Kind == DateTimeKind.Utc ? v : v.ToUniversalTime(),
+            v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        var utcOrNull = new ValueConverter<DateTime?, DateTime?>(
+            v => v.HasValue && v.Value.Kind != DateTimeKind.Utc ? v.Value.ToUniversalTime() : v,
+            v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+        foreach (var entity in b.Model.GetEntityTypes())
+            foreach (var prop in entity.GetProperties())
+            {
+                if (prop.ClrType == typeof(DateTime)) prop.SetValueConverter(utc);
+                else if (prop.ClrType == typeof(DateTime?)) prop.SetValueConverter(utcOrNull);
+            }
     }
 }

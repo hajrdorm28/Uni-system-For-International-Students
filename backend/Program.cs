@@ -79,7 +79,16 @@ builder.Services.AddControllers()
     });
 
 // ---------- Data + services ----------
-builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(cfg.GetConnectionString("Default")));
+// Database:Provider = "Sqlite" (one local file, default) or "PostgreSql" (a server that the whole team shares).
+var dbProvider = cfg.GetValue<string>("Database:Provider") ?? "Sqlite";
+var dbConnection = cfg.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(dbConnection))
+    throw new InvalidOperationException("ConnectionStrings:Default is missing. See RUNNING.md (Shared database).");
+builder.Services.AddDbContext<AppDbContext>(o =>
+{
+    if (dbProvider.Equals("PostgreSql", StringComparison.OrdinalIgnoreCase)) o.UseNpgsql(dbConnection);
+    else o.UseSqlite(dbConnection);
+});
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<FileStore>();

@@ -8,18 +8,6 @@ namespace IsusApi.Data;
 /// <summary>Loads the provided database export (SeedData/*.json) into an empty database. Development only (Seed:Enabled).</summary>
 public static class Seeder
 {
-    // students.json has no faculty column; the dashboard groups by faculty, so map the known programs.
-    static readonly Dictionary<string, string> FacultyOf = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Computer Science"] = "Faculty of Computers & Information",
-        ["Engineering"] = "Faculty of Engineering",
-        ["Architecture"] = "Faculty of Engineering",
-        ["Medicine"] = "Faculty of Medicine",
-        ["Pharmacy"] = "Faculty of Pharmacy",
-        ["Dentistry"] = "Faculty of Dentistry",
-        ["Business Administration"] = "Faculty of Commerce",
-    };
-
     static List<JsonElement> Read(string name)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "SeedData", name);
@@ -65,7 +53,7 @@ public static class Seeder
                 Nationality = Str(s, "nationality") ?? "",
                 Dob = DateOnly.Parse(Str(s, "dob")!),
                 Program = program,
-                Faculty = FacultyOf.GetValueOrDefault(program, ""),
+                Faculty = Str(s, "faculty") ?? Catalog.Faculty,
                 EnrollmentFee = Num(fees, "enrollment"),
                 BookFee = Num(fees, "book"),
                 ResidencyFee = Num(fees, "residency")

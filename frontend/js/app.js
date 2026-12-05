@@ -289,7 +289,7 @@
     'pf.passport': ['National ID / Passport', 'الهوية الوطنية / جواز السفر'],
     'pf.dob': ['Date of birth', 'تاريخ الميلاد'],
     'pf.faculty': ['Faculty', 'الكلية'],
-    'pf.program': ['Program', 'البرنامج'],
+    'pf.program': ['Department', 'القسم'],
     'pf.dept': ['Department', 'القسم'],
     'pf.email': ['Email', 'البريد الإلكتروني'],
     'pf.phone': ['Phone', 'الهاتف'],
@@ -341,7 +341,7 @@
     'db.import': ['Import CSV', 'استيراد CSV'],
     'db.col.student': ['Student', 'الطالب'],
     'db.col.nat': ['Nationality', 'الجنسية'],
-    'db.col.program': ['Program', 'البرنامج'],
+    'db.col.program': ['Department', 'القسم'],
     'db.col.progress': ['Progress', 'التقدم'],
     'db.col.review': ['To review', 'للمراجعة'],
     'db.col.actions': ['Actions', 'إجراءات'],
@@ -387,7 +387,7 @@
     'db.toast.email': ['Email sent to', 'تم إرسال بريد إلى'],
     'db.toast.import': ['students imported', 'طلاب تم استيرادهم'],
     'db.toast.importBad': ['No valid rows found in the CSV.', 'لم يتم العثور على صفوف صالحة في الملف.'],
-    'db.csvHint': ['CSV columns: name, email, phone, nationality, passport, birth date, faculty, program', 'أعمدة CSV: الاسم، البريد، الهاتف، الجنسية، الجواز، تاريخ الميلاد، الكلية، البرنامج']
+    'db.csvHint': ['CSV columns: name, email, phone, nationality, passport, birth date, faculty, department (Information Systems / Computer Science / Information Technology)', 'أعمدة CSV: الاسم، البريد، الهاتف، الجنسية، الجواز، تاريخ الميلاد، الكلية، القسم (Information Systems / Computer Science / Information Technology)']
   };
 
   /* ------------------------------------------------------

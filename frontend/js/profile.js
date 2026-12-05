@@ -60,7 +60,7 @@
       '<div class="profile-grid"><div class="stack">' +
       '<section class="card"><h2>' + esc(t('pf.personal')) + '</h2><dl class="info-list">' +
       infoItem('pf.studentNo', u.studentNo) + infoItem('pf.nationality', u.nationality) +
-      infoItem('pf.passport', u.passport ? '•••• ' + u.passport.slice(-3) : '', 'ltr') + infoItem('pf.dob', App.fmtDate(u.dob)) +
+      infoItem('pf.passport', u.passport || '', 'ltr') + infoItem('pf.dob', App.fmtDate(u.dob)) +
       infoItem('pf.faculty', u.faculty) + infoItem('pf.program', u.program) +
       infoItem('pf.email', u.email, 'ltr') + infoItem('pf.phone', u.phone, 'ltr') +
       '</dl><p class="muted" style="margin:1rem 0 0;font-size:.88rem">' + esc(t('pf.readonly')) + '</p></section>' +

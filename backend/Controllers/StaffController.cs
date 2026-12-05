@@ -78,6 +78,7 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
         var made = new List<Student>();
         foreach (var r in items)
         {
+            if (Catalog.Canonical(r.Program) == null) continue;      // not one of the three departments -> skipped
             var passport = Mapping.Normalize(r.Passport);
             if (!known.Add(passport)) continue;
             made.Add(Add(r, passport, next++));
@@ -96,7 +97,7 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
 
         s.User.FullName = req.FullName.Trim(); s.User.Email = req.Email.Trim(); s.User.Phone = req.Phone?.Trim();
         s.Passport = passport; s.Nationality = req.Nationality?.Trim() ?? ""; s.Dob = req.Dob!.Value;
-        s.Faculty = req.Faculty?.Trim() ?? ""; s.Program = req.Program?.Trim() ?? "";
+        s.Faculty = Catalog.Faculty; s.Program = Department(req.Program);
         if (req.EnrollmentFee != null) s.EnrollmentFee = req.EnrollmentFee.Value;
         if (req.BookFee != null) s.BookFee = req.BookFee.Value;
         if (req.ResidencyFee != null) s.ResidencyFee = req.ResidencyFee.Value;
@@ -110,6 +111,10 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
         var max = nos.Select(n => long.TryParse(n, out var v) ? v : 0).DefaultIfEmpty(0).Max();
         return max == 0 ? 2026001 : max + 1;
     }
+
+    /// <summary>Students belong to one of the faculty's three departments (stored in Student.Program).</summary>
+    static string Department(string? value) => Catalog.Canonical(value)
+        ?? throw ApiException.Validation("program", "Choose a department: " + string.Join(", ", Catalog.Departments) + ".");
 
     const string AccountReadyBody = "Sign in with your passport number and your date of birth (YYYYMMDD) for the first login.";
 
@@ -126,8 +131,8 @@ public class StaffController(AppDbContext db, AccountService accounts, Notifier 
             Passport = passport,
             Nationality = r.Nationality?.Trim() ?? "",
             Dob = dob,
-            Faculty = r.Faculty?.Trim() ?? "",
-            Program = r.Program?.Trim() ?? "",
+            Faculty = Catalog.Faculty,
+            Program = Department(r.Program),
             EnrollmentFee = r.EnrollmentFee ?? 1200,
             BookFee = r.BookFee ?? 350,
             ResidencyFee = r.ResidencyFee ?? 600
