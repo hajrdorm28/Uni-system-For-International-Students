@@ -1,0 +1,226 @@
+[
+  {
+    "_id": "6b065e793ebdaf14e4b1d562",
+    "userId": "2026001",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "b31365bbe6ca4073824cbea8",
+    "userId": "2026003",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": true,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "35a9545de9d1d73cda4d6800",
+    "userId": "2026003",
+    "msg": "Your medical request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "343e8fd7f160d540f863863f",
+    "userId": "2026003",
+    "msg": "Your enrollment request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "3ad7640760602ca56afd21a2",
+    "userId": "2026003",
+    "msg": "Your book request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "6fca32ae327d05a21a8b9e13",
+    "userId": "2026004",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "f34db2d76ffbc52bb2e95551",
+    "userId": "2026004",
+    "msg": "Your medical request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "69a4938a217093fe63c5fb1d",
+    "userId": "2026005",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": true,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "f5e1ca19a477cbbb544512d0",
+    "userId": "2026005",
+    "msg": "Your medical request was rejected. Please check the reason and re-upload.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "e85e9bf06e4f743a8ee672c8",
+    "userId": "2026005",
+    "msg": "Your enrollment request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "a603a88c76592084967fef2a",
+    "userId": "2026006",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "69cba0777739a9c1d5d245f1",
+    "userId": "2026007",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "d222b2a338eea2c8a70289e7",
+    "userId": "2026007",
+    "msg": "Your medical request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "4f689c6bf6d2f1bb7dc8dd30",
+    "userId": "2026007",
+    "msg": "Your enrollment request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "3e14feba1a663def8134cf30",
+    "userId": "2026007",
+    "msg": "Your book request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "52c24cfa77c5e59c83f82c88",
+    "userId": "2026007",
+    "msg": "Your residency request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "b77f3cd73d9b9d5e2f137603",
+    "userId": "2026008",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "b95b08458fa25953e83c7221",
+    "userId": "2026009",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "e112dd029ad98bb8dbfe5247",
+    "userId": "2026009",
+    "msg": "Your medical request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "35732e687af3030340b35158",
+    "userId": "2026009",
+    "msg": "Your enrollment request was rejected. Please check the reason and re-upload.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "a22c5988ee0c4073ad5ce01a",
+    "userId": "2026010",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "3d15bd0d72e5d2485e98d5c5",
+    "userId": "2026010",
+    "msg": "Your enrollment request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "a42c964ca66b59e08703a489",
+    "userId": "2026010",
+    "msg": "Your book request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "935afb744b9fd03485eb83b2",
+    "userId": "2026011",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "5dc7619147261d6860043d30",
+    "userId": "2026012",
+    "msg": "Welcome to the Uni System for International Students. Please upload your required documents.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-25T00:00:00Z"
+  },
+  {
+    "_id": "1a947f6e2b56b6306621bff6",
+    "userId": "2026012",
+    "msg": "Your medical request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "9c74e9e95f480aa730667da7",
+    "userId": "2026012",
+    "msg": "Your enrollment request has been approved.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  },
+  {
+    "_id": "39d36cf6882da916e780b3c3",
+    "userId": "2026012",
+    "msg": "Your book request was rejected. Please check the reason and re-upload.",
+    "email": true,
+    "read": false,
+    "createdAt": "2026-11-24T14:00:00Z"
+  }
+]

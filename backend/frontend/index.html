@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <script>try{var t=localStorage.getItem('isus_theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}catch(e){}</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>International Students Portal — Home</title>
+  <meta name="description" content="Complete your university services online: medical examination, enrollment, book and residency fees.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="img/favicon-192.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main id="home">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div>
+          <span class="eyebrow" data-i18n="hero.badge">For international students</span>
+          <h1 data-i18n="hero.title">Your university services, all in one place</h1>
+          <p class="lead" data-i18n="hero.sub">Complete your medical examination, pay enrollment, book and residency fees, and track every step online — no queues, no confusion.</p>
+          <div class="hero__cta">
+            <a class="btn btn--accent" href="login.html" data-i18n="hero.cta1">Student sign in</a>
+            <a class="btn btn--ghost" href="#how" data-i18n="hero.cta2">See how it works</a>
+          </div>
+        </div>
+
+        <aside class="hero-card" aria-hidden="true">
+          <div class="hero-card__head">
+            <h3 data-i18n="hero.card">My services</h3>
+            <small class="muted" data-i18n="hero.card.sub">Example</small>
+          </div>
+          <div class="hero-row"><span class="hero-row__icon"><span data-icon="medical"></span></span><span class="hero-row__name" data-i18n="svc.medical">Medical Examination</span><span class="badge badge--completed" data-i18n="st.completed">Completed</span></div>
+          <div class="hero-row"><span class="hero-row__icon"><span data-icon="enrollment"></span></span><span class="hero-row__name" data-i18n="svc.enrollment">Enrollment Fees</span><span class="badge badge--pending" data-i18n="st.pending">Pending review</span></div>
+          <div class="hero-row"><span class="hero-row__icon"><span data-icon="book"></span></span><span class="hero-row__name" data-i18n="svc.book">Book Fees</span><span class="badge badge--not_started" data-i18n="st.not_started">Not started</span></div>
+          <div class="hero-row"><span class="hero-row__icon"><span data-icon="residency"></span></span><span class="hero-row__name" data-i18n="svc.residency">Residency Fees</span><span class="badge badge--not_started" data-i18n="st.not_started">Not started</span></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Services -->
+    <section class="section" id="services">
+      <div class="container">
+        <div class="section__head">
+          <h2 data-i18n="svc.title">Everything you need, one click away</h2>
+          <p data-i18n="svc.sub">After you sign in, you will see a large button for each service.</p>
+        </div>
+        <div class="grid-3">
+          <a class="card service-card service-card--link" href="service.html?key=medical"><div class="service-card__icon" aria-hidden="true"><span data-icon="medical" data-size="26"></span></div><h3 data-i18n="svc.medical">Medical Examination</h3><p data-i18n="svc.medical.d"></p><span class="service-card__go" aria-hidden="true" data-icon="arrow" data-size="18"></span></a>
+          <a class="card service-card service-card--link" href="service.html?key=enrollment"><div class="service-card__icon" aria-hidden="true"><span data-icon="enrollment" data-size="26"></span></div><h3 data-i18n="svc.enrollment">Enrollment Fees</h3><p data-i18n="svc.enrollment.d"></p><span class="service-card__go" aria-hidden="true" data-icon="arrow" data-size="18"></span></a>
+          <a class="card service-card service-card--link" href="service.html?key=book"><div class="service-card__icon" aria-hidden="true"><span data-icon="book" data-size="26"></span></div><h3 data-i18n="svc.book">Book Fees</h3><p data-i18n="svc.book.d"></p><span class="service-card__go" aria-hidden="true" data-icon="arrow" data-size="18"></span></a>
+          <a class="card service-card service-card--link" href="service.html?key=residency"><div class="service-card__icon" aria-hidden="true"><span data-icon="residency" data-size="26"></span></div><h3 data-i18n="svc.residency">Residency Fees</h3><p data-i18n="svc.residency.d"></p><span class="service-card__go" aria-hidden="true" data-icon="arrow" data-size="18"></span></a>
+          <a class="card service-card service-card--link" href="profile.html#services"><div class="service-card__icon" aria-hidden="true"><span data-icon="additional" data-size="26"></span></div><h3 data-i18n="svc.additional">Additional Fees</h3><p data-i18n="svc.additional.d"></p><span class="service-card__go" aria-hidden="true" data-icon="arrow" data-size="18"></span></a>
+          <a class="card service-card service-card--link" href="profile.html#services"><div class="service-card__icon" aria-hidden="true"><span data-icon="mail" data-size="26"></span></div><h3 data-i18n="svc.meetings">Meeting Notifications</h3><p data-i18n="svc.meetings.d"></p><span class="service-card__go" aria-hidden="true" data-icon="arrow" data-size="18"></span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section section--alt" id="how">
+      <div class="container">
+        <div class="section__head">
+          <h2 data-i18n="how.title">How it works</h2>
+          <p data-i18n="how.sub">Four simple steps from registration to a completed service.</p>
+        </div>
+        <div class="steps">
+          <div class="step"><h3 data-i18n="how.1.t"></h3><p data-i18n="how.1.d"></p></div>
+          <div class="step"><h3 data-i18n="how.2.t"></h3><p data-i18n="how.2.d"></p></div>
+          <div class="step"><h3 data-i18n="how.3.t"></h3><p data-i18n="how.3.d"></p></div>
+          <div class="step"><h3 data-i18n="how.4.t"></h3><p data-i18n="how.4.d"></p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section class="section" id="contact">
+      <div class="container contact-grid">
+        <div>
+          <div class="section__head" style="margin-bottom:1.5rem">
+            <h2 data-i18n="contact.title">Contact Student Affairs</h2>
+            <p data-i18n="contact.sub"></p>
+          </div>
+          <div class="contact-info">
+            <div class="contact-info__item"><span class="contact-info__icon" aria-hidden="true"><span data-icon="pin"></span></span><div><strong data-i18n="c.address">Address</strong><span data-i18n="c.address.v"></span></div></div>
+            <div class="contact-info__item"><span class="contact-info__icon" aria-hidden="true"><span data-icon="clock"></span></span><div><strong data-i18n="c.hours">Office hours</strong><span data-i18n="c.hours.v"></span></div></div>
+            <div class="contact-info__item"><span class="contact-info__icon" aria-hidden="true"><span data-icon="phone"></span></span><div><strong data-i18n="c.phone">Phone</strong><span dir="ltr">+20 2 3555 0140</span></div></div>
+            <div class="contact-info__item"><span class="contact-info__icon" aria-hidden="true"><span data-icon="mail"></span></span><div><strong data-i18n="c.mail">Email</strong><span>studentaffairs@university.example</span></div></div>
+          </div>
+        </div>
+
+        <form class="card" id="contact-form" novalidate>
+          <div class="field-row">
+            <div class="field"><label for="c-name" data-i18n="c.name">Full name</label><input id="c-name" name="name" autocomplete="name" required></div>
+            <div class="field"><label for="c-email" data-i18n="c.email">Email</label><input id="c-email" name="email" type="email" autocomplete="email" required></div>
+          </div>
+          <div class="field"><label for="c-subject" data-i18n="c.subject">Subject</label><input id="c-subject" name="subject" required></div>
+          <div class="field"><label for="c-message" data-i18n="c.message">Message</label><textarea id="c-message" name="message" required></textarea></div>
+          <p class="field-error" id="contact-error" role="alert"></p>
+          <button class="btn btn--primary" type="submit" data-i18n="c.send">Send message</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <span data-logos class="footer-logos"></span>
+      <span>© <span id="year"></span> <span data-i18n="footer.rights">International Students University System</span></span>
+      <span><a href="login.html" data-i18n="gate.tab.student">International Student</a></span>
+    </div>
+  </footer>
+
+  <script src="js/api-client.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>

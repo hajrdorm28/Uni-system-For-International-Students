@@ -1,0 +1,30 @@
+[
+  {
+    "_id": "6b065d563ebdaf14e4b1d553",
+    "code": "ENROLL_CERT",
+    "name": "Enrollment Certificate",
+    "description": "Official university enrollment verification",
+    "payment_purpose": "Tuition Fee",
+    "body_html": "<h1>Enrollment Certificate</h1><p>This is to certify that {{student_name}} is enrolled in {{program}}.</p>",
+    "version": 1,
+    "is_active": true,
+    "fields": [
+      {
+        "placeholder_key": "{{student_name}}",
+        "source_entity": "STUDENT",
+        "source_column": "full_name",
+        "format_string": null,
+        "default_value": null,
+        "is_required": true
+      },
+      {
+        "placeholder_key": "{{program}}",
+        "source_entity": "STUDENT",
+        "source_column": "program",
+        "format_string": null,
+        "default_value": null,
+        "is_required": true
+      }
+    ]
+  }
+]

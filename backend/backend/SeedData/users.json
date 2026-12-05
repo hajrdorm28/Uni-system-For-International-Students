@@ -1,0 +1,10 @@
+[
+  {
+    "_id": "6b065d893ebdaf14e4b1d556",
+    "username": "staff",
+    "password": "1234",
+    "fullName": "Mona Ibrahim (Student Affairs)",
+    "email": "affairs@example.com",
+    "role": "STAFF"
+  }
+]
