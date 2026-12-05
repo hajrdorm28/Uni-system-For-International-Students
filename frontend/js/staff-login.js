@@ -32,25 +32,22 @@
 
   function showError(text) { errBox.textContent = text; errBox.hidden = false; }
 
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    errBox.hidden = true;
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        errBox.hidden = true;
 
-    const wait = App.lockedFor(ROLE);
-    if (wait) { showError(App.t('gate.err.locked') + ' ' + wait + ' ' + App.t('gate.minutes')); return; }
+        const id = form.identifier.value, pw = secret.value;
+        if (!id.trim() || !pw || !capInput.value.trim()) { showError(App.t('gate.err.fields')); return; }
+        if (!captcha.check(capInput.value)) { showError(App.t('gate.err.captcha')); captcha.refresh(); capInput.value = ''; return; }
 
-    const id = form.identifier.value, pw = secret.value;
-    if (!id.trim() || !pw || !capInput.value.trim()) { showError(App.t('gate.err.fields')); return; }
-    if (!captcha.check(capInput.value)) { showError(App.t('gate.err.captcha')); captcha.refresh(); capInput.value = ''; return; }
-
-    // Demo only: replace with a POST to your authentication endpoint.
-    const user = App.login(ROLE, id, pw);
-    if (!user) {
-      const left = App.lockedFor(ROLE);
-      showError(left ? App.t('gate.err.locked') + ' ' + left + ' ' + App.t('gate.minutes') : App.t('gate.err.invalid'));
-      captcha.refresh(); capInput.value = ''; secret.value = '';
-      return;
-    }
-    location.href = ROLE === 'staff' ? 'dashboard.html' : 'profile.html';
-  });
+        try {
+            await Api.staffLogin(id, pw);
+            const me = await Api.staffMe();
+            sessionStorage.setItem('isus_profile', JSON.stringify(me));
+            location.href = 'dashboard.html';
+        } catch (err) {
+            showError(err.code === 'account_locked' ? err.message : App.t('gate.err.invalid'));
+            captcha.refresh(); capInput.value = ''; secret.value = '';
+        }
+    });
 })();

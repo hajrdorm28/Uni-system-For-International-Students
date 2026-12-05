@@ -17,7 +17,6 @@
   function passwordCard() {
     return '<section class="card"><h2>' + esc(t('pf.security')) + '</h2>' +
       '<div class="alert alert--bad" id="pw-error" role="alert" hidden></div>' +
-      (user.role !== 'staff' && !App.currentUser().password ? '<div class="alert alert--info">' + esc(t('pf.firstHint')) + '</div>' : '') +
       '<form id="pw-form" novalidate>' +
       '<div class="field"><label for="pw-cur">' + esc(t('pf.cur')) + '</label><input id="pw-cur" type="password" autocomplete="current-password" required></div>' +
       '<div class="field"><label for="pw-new">' + esc(t('pf.new')) + '</label><input id="pw-new" type="password" autocomplete="new-password" minlength="8" required></div>' +
@@ -34,19 +33,21 @@
   }
 
   /* ---------- Student view ---------- */
-  function renderStudent(u) {
-    const data = App.db();
-    const rows = App.serviceRows(data, u);
-    const prog = App.progressOf(data, u);
-    const notes = App.notificationsOf(u).slice(0, 4);
+    async function renderStudent(u) {
+        let svcData, nt;
+        try { [svcData, nt] = await Promise.all([Api.services(), Api.notifications()]); }
+        catch (e) { root.innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; return; }
+        const rows = svcData.services;
+        const prog = svcData.progress;
+        const notes = nt.items.slice(0, 4);
 
     const svc = '<div class="svc-grid">' + rows.map(function (r) {
       const amount = r.amount ? App.money(r.amount) : t('amount.none');
-      const href = 'service.html?key=' + encodeURIComponent(r.key) + (r.feeId ? '&fee=' + r.feeId : '');
-      const extra = r.status === 'rejected' && r.upload && r.upload.note ? '<span class="svc-tile__note">' + esc(r.upload.note) + '</span>' : '';
+        const href = 'service.html?key=' + encodeURIComponent(r.key) + (r.feeId ? '&fee=' + r.feeId : '');
+        const extra = r.status === 'rejected' && r.reason ? '<span class="svc-tile__note">' + esc(r.reason) + '</span>' : '';
       return '<a class="svc-tile svc-tile--' + esc(r.status) + '" href="' + href + '">' +
         '<span class="svc-tile__ico">' + App.icon(r.key, 26) + '</span>' +
-        '<span class="svc-tile__name">' + esc(r.label) + '</span>' +
+          '<span class="svc-tile__name">' + esc(r.label || t('svc.' + r.key)) + '</span>' +
         '<span class="svc-tile__amt">' + esc(amount) + '</span>' + extra +
         '<span class="svc-tile__foot">' + App.badge(r.status) + '<span class="svc-tile__go">' + App.icon('arrow', 18) + '</span></span></a>';
     }).join('') + '</div>';
@@ -72,9 +73,9 @@
   }
 
   /* ---------- Staff view ---------- */
-  function renderStaff(u) {
-    const data = App.db();
-    const pending = data.uploads.filter(function (x) { return x.status === 'pending'; }).length;
+    async function renderStaff(u) {
+        let pending = 0, studentsCount = 0;
+        try { const r = await Promise.all([Api.documents('pending'), Api.students()]); pending = r[0].length; studentsCount = r[1].length; } catch (e) { /* zeros */ }
     root.innerHTML = header(u) +
       '<div class="profile-grid"><div class="stack">' +
       '<section class="card"><h2>' + esc(t('pf.personal')) + '</h2><dl class="info-list">' +
@@ -84,7 +85,7 @@
       '<section class="card"><h2>' + esc(t('pf.work')) + '</h2>' +
       '<div class="stats" style="grid-template-columns:1fr 1fr;margin:0 0 1rem">' +
       '<div class="stat stat--accent"><div class="stat__label">' + esc(t('pf.pending')) + '</div><div class="stat__value">' + pending + '</div></div>' +
-      '<div class="stat"><div class="stat__label">' + esc(t('pf.students')) + '</div><div class="stat__value">' + data.students.length + '</div></div></div>' +
+        '<div class="stat"><div class="stat__label">' + esc(t('pf.students')) + '</div><div class="stat__value">' + studentsCount + '</div></div></div>' +
       '<a class="btn btn--primary" href="dashboard.html">' + esc(t('pf.open')) + '</a></section>' +
       '</div><div class="stack">' + passwordCard() + '</div></div>';
   }
@@ -96,7 +97,7 @@
   }
 
   /* ---------- Events ---------- */
-  root.addEventListener('click', function (e) {
+  /*root.addEventListener('click', function (e) {
     const btn = e.target.closest('[data-upload]');
     if (!btn) return;
     uploadTarget = { key: btn.dataset.key, feeId: btn.dataset.fee ? Number(btn.dataset.fee) : null };
@@ -119,19 +120,25 @@
     uploadTarget = null;
     App.toast(t('pf.upload.ok'), 'ok');
     render();
-  });
+  });*/
 
-  root.addEventListener('submit', function (e) {
-    if (e.target.id !== 'pw-form') return;
-    e.preventDefault();
-    const box = document.getElementById('pw-error');
-    const err = App.changePassword(user, e.target.querySelector('#pw-cur').value, e.target.querySelector('#pw-new').value, e.target.querySelector('#pw-conf').value);
-    if (err) { box.textContent = t(err); box.hidden = false; return; }
-    e.target.reset();
-    box.hidden = true;
-    App.toast(t('pf.pwd.ok'), 'ok');
-    Object.assign(user, App.currentUser());
-  });
+    root.addEventListener('submit', async function (e) {
+        if (e.target.id !== 'pw-form') return;
+        e.preventDefault();
+        const form = e.target;
+        const box = document.getElementById('pw-error');
+        const cur = form.querySelector('#pw-cur').value, nw = form.querySelector('#pw-new').value, conf = form.querySelector('#pw-conf').value;
+        if (nw.length < 8) { box.textContent = t('pf.pwd.short'); box.hidden = false; return; }
+        if (nw !== conf) { box.textContent = t('pf.pwd.match'); box.hidden = false; return; }
+        try {
+            await Api.changePassword(user.role, cur, nw, conf);
+        } catch (ex) {
+            box.textContent = (ex.errors && ex.errors.currentPassword) ? t('pf.pwd.cur') : ex.message;
+            box.hidden = false; return;
+        }
+        form.reset(); box.hidden = true;
+        App.toast(t('pf.pwd.ok'), 'ok');
+    });
 
   document.addEventListener('langchange', render);
   render();

@@ -452,141 +452,6 @@
   }
 
   /* ------------------------------------------------------
-     4. Mock database (localStorage)
-        In production these become API calls; passwords
-        must be hashed on the server — never stored here.
-     ------------------------------------------------------ */
-  const DB_KEY = 'isus_db_v2';
-
-  function seed() {
-    const students = [
-      { id: 1, studentNo: 'S2026001', username: 'S2026001', password: null, fullName: 'Amina Okafor', email: 'amina.okafor@example.com', phone: '+20 100 555 0101', nationality: 'Nigeria', passport: 'A12345678', dob: '2005-04-17', faculty: 'Faculty of Engineering', program: 'Computer Engineering' },
-      { id: 2, studentNo: 'S2026002', username: 'S2026002', password: null, fullName: 'Yusuf Al-Hakimi', email: 'yusuf.hakimi@example.com', phone: '+20 100 555 0102', nationality: 'Yemen', passport: 'Y7788991', dob: '2004-11-02', faculty: 'Faculty of Medicine', program: 'General Medicine' },
-      { id: 3, studentNo: 'S2026003', username: 'S2026003', password: null, fullName: 'Putri Wijaya', email: 'putri.wijaya@example.com', phone: '+20 100 555 0103', nationality: 'Indonesia', passport: 'C9921004', dob: '2005-01-26', faculty: 'Faculty of Pharmacy', program: 'Pharmacy' },
-      { id: 4, studentNo: 'S2026004', username: 'S2026004', password: null, fullName: 'Kwame Mensah', email: 'kwame.mensah@example.com', phone: '+20 100 555 0104', nationality: 'Ghana', passport: 'G4412087', dob: '2003-08-09', faculty: 'Faculty of Commerce', program: 'Business Administration' },
-      { id: 5, studentNo: 'S2026005', username: 'S2026005', password: null, fullName: 'Layla Haddad', email: 'layla.haddad@example.com', phone: '+20 100 555 0105', nationality: 'Syria', passport: 'N5560312', dob: '2005-06-30', faculty: 'Faculty of Dentistry', program: 'Dentistry' },
-      { id: 6, studentNo: 'S2026006', username: 'S2026006', password: null, fullName: 'Bilal Chaudhry', email: 'bilal.chaudhry@example.com', phone: '+20 100 555 0106', nationality: 'Pakistan', passport: 'P3309876', dob: '2004-03-12', faculty: 'Faculty of Engineering', program: 'Civil Engineering' }
-    ];
-    const staff = [
-      { id: 100, username: 'staff01', password: 'staff123', fullName: 'Mona Hassan', email: 'mona.hassan@university.example', phone: '+20 2 3555 0140', staffNo: 'SA-014', department: 'Student Affairs — International Students' }
-    ];
-    let up = 0;
-    function U(studentId, key, status, file, daysAgo, feeId, note) {
-      return { id: ++up, studentId: studentId, key: key, feeId: feeId || null, fileName: file, date: addDays(-daysAgo), status: status, note: note || '' };
-    }
-    const uploads = [
-      U(1, 'medical', 'approved', 'medical-report.pdf', 9),
-      U(1, 'enrollment', 'pending', 'enrollment-receipt.jpg', 1),
-      U(2, 'medical', 'approved', 'medical-report.pdf', 12),
-      U(2, 'enrollment', 'approved', 'enrollment-receipt.pdf', 10),
-      U(2, 'book', 'rejected', 'book-receipt.png', 3, null, 'Receipt is blurry — please upload a clearer copy.'),
-      U(3, 'medical', 'pending', 'medical-exam-signed.pdf', 2),
-      U(4, 'medical', 'approved', 'medical.pdf', 15),
-      U(4, 'enrollment', 'approved', 'enroll.pdf', 14),
-      U(4, 'book', 'approved', 'books.pdf', 13),
-      U(4, 'residency', 'approved', 'residency.pdf', 12),
-      U(5, 'enrollment', 'pending', 'enrollment-paid.pdf', 0),
-      U(5, 'residency', 'pending', 'residency-paid.pdf', 0)
-    ];
-    return {
-      students: students, staff: staff, uploads: uploads,
-      fees: [
-        { id: 1, studentId: 1, title: 'Laboratory equipment deposit', amount: 80, due: addDays(10) },
-        { id: 2, studentId: 4, title: 'Student ID card replacement', amount: 15, due: addDays(5) }
-      ],
-      meetings: [
-        { id: 1, studentId: 2, date: addDays(3), time: '11:00', place: 'Student Affairs Office — Room 12', note: 'Please bring your original passport.' }
-      ],
-      outbox: [
-        { id: 1, to: 'yusuf.hakimi@example.com', subject: 'Meeting scheduled with Student Affairs', body: 'A meeting was scheduled for ' + addDays(3) + ' at 11:00.', time: new Date().toISOString() }
-      ],
-      messages: []
-    };
-  }
-
-  function db() {
-    let data = null;
-    try { data = JSON.parse(safeGet(localStorage, DB_KEY)); } catch (e) { data = null; }
-    if (!data || !data.students) { data = seed(); save(data); }
-    return data;
-  }
-  function save(data) { safeSet(localStorage, DB_KEY, JSON.stringify(data)); }
-
-  /* Status of one service row is derived from the latest upload for it. */
-  function statusFor(data, studentId, key, feeId) {
-    const ups = data.uploads.filter(function (u) {
-      return u.studentId === studentId && u.key === key && (u.feeId || null) === (feeId || null);
-    }).sort(function (a, b) { return b.id - a.id; });
-    if (!ups.length) return { status: 'not_started', upload: null };
-    return { status: ups[0].status === 'approved' ? 'completed' : ups[0].status, upload: ups[0] };
-  }
-  const BASE_SERVICES = [['medical', 0], ['enrollment', 1200], ['book', 350], ['residency', 600]];
-  function serviceRows(data, student) {
-    const rows = BASE_SERVICES.map(function (b) {
-      const s = statusFor(data, student.id, b[0], null);
-      return { key: b[0], feeId: null, label: t('svc.' + b[0]), amount: b[1], status: s.status, upload: s.upload };
-    });
-    data.fees.filter(function (f) { return f.studentId === student.id; }).forEach(function (f) {
-      const s = statusFor(data, student.id, 'additional', f.id);
-      rows.push({ key: 'additional', feeId: f.id, label: f.title, amount: f.amount, status: s.status, upload: s.upload, due: f.due });
-    });
-    return rows;
-  }
-  function progressOf(data, student) {
-    const rows = serviceRows(data, student);
-    const done = rows.filter(function (r) { return r.status === 'completed'; }).length;
-    return { done: done, total: rows.length, pct: Math.round(done / rows.length * 100) };
-  }
-  function feeTotals(data, student) {
-    let total = 0, paid = 0;
-    serviceRows(data, student).forEach(function (r) {
-      total += r.amount;
-      if (r.status === 'completed') paid += r.amount;
-    });
-    return { total: total, paid: paid, unpaid: total - paid };
-  }
-
-  function sendEmail(data, to, subject, body, kind, quiet) {
-    data.outbox.push({ id: nextId(data.outbox), to: to, subject: subject, body: body || '', time: new Date().toISOString(), kind: kind || 'info' });
-    if (!quiet) toast(t('db.toast.email') + ' ' + to, 'ok');
-  }
-
-  /* ------------------------------------------------------
-     Student notifications = emails sent to the student's address.
-     Password-reset mails are excluded (they are security mails, not updates).
-     Read state: data.reads[studentId] = id of the last email seen.
-     ------------------------------------------------------ */
-  function notificationsOf(user) {
-    if (!user || user.role === 'staff') return [];
-    const mail = String(user.email || '').toLowerCase();
-    return db().outbox.filter(function (o) { return o.kind !== 'reset' && String(o.to).toLowerCase() === mail; })
-      .sort(function (a, b) { return b.id - a.id; });
-  }
-  function unreadCount(user) {
-    const seen = ((db().reads || {})[user && user.id]) || 0;
-    return notificationsOf(user).filter(function (n) { return n.id > seen; }).length;
-  }
-  function lastSeen(user) { return ((db().reads || {})[user.id]) || 0; }
-  function markAllRead(user) {
-    const data = db(), list = notificationsOf(user);
-    data.reads = data.reads || {};
-    data.reads[user.id] = list.length ? list[0].id : 0;
-    save(data);
-  }
-
-  function createStudent(data, f) {
-    const n = data.students.reduce(function (m, s) { return Math.max(m, parseInt(s.studentNo.slice(5), 10) || 0); }, 0) + 1;
-    const no = 'S2026' + String(n).padStart(3, '0');
-    const s = {
-      id: nextId(data.students), studentNo: no, username: no, password: null,
-      fullName: f.fullName, email: f.email, phone: f.phone || '', nationality: f.nationality || '',
-      passport: f.passport || '', dob: f.dob || '', faculty: f.faculty || '', program: f.program || ''
-    };
-    data.students.push(s);
-    return { student: s, passcode: String(s.dob).replace(/\D/g, '') };
-  }
-
-  /* ------------------------------------------------------
      5. Authentication (session lives in sessionStorage)
      ------------------------------------------------------ */
   const SESSION_KEY = 'isus_session';
@@ -596,49 +461,14 @@
   function currentUser() {
     const s = session();
     if (!s) return null;
-    const data = db();
-    const list = s.role === 'staff' ? data.staff : data.students;
-    const u = list.find(function (x) { return x.id === s.id; });
-    return u ? Object.assign({ role: s.role }, u) : null;
-  }
-  function digits(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
-  function normId(v) { return String(v == null ? '' : v).replace(/\s+/g, '').toUpperCase(); }
-
-  /* Failed-attempt lockout (per role). In production enforce this on the server. */
-  function lockInfo(role) { try { return JSON.parse(safeGet(localStorage, 'isus_lock_' + role)) || { count: 0, until: 0 }; } catch (e) { return { count: 0, until: 0 }; } }
-  function lockedFor(role) { const l = lockInfo(role); return l.until > Date.now() ? Math.ceil((l.until - Date.now()) / 60000) : 0; }
-  function recordFail(role) {
-    const l = lockInfo(role);
-    l.count = (l.until && l.until <= Date.now() ? 0 : l.count || 0) + 1;
-    if (l.count >= 5) { l.until = Date.now() + 5 * 60000; l.count = 0; }
-    safeSet(localStorage, 'isus_lock_' + role, JSON.stringify(l));
-  }
-  function clearFails(role) { safeSet(localStorage, 'isus_lock_' + role, '{}'); }
-
-  /* Students sign in with ID/passport + (date of birth YYYYMMDD on first login, or their own passcode).
-     Staff sign in with username + password. The two roles search different tables. */
-  function login(role, identifier, secret) {
-    const data = db();
-    let u;
-    if (role === 'staff') {
-      u = data.staff.find(function (x) { return x.username.toLowerCase() === String(identifier).trim().toLowerCase() && x.password === secret; });
-    } else {
-      const id = normId(identifier);
-      u = data.students.find(function (x) {
-        if (!id || normId(x.passport) !== id) return false;
-        if (x.password) return x.password === secret;
-        const d = digits(x.dob);
-        return d.length === 8 && digits(secret) === d;
-      });
-    }
-    if (!u) { recordFail(role); return null; }
-    clearFails(role);
-    safeSet(sessionStorage, SESSION_KEY, JSON.stringify({ role: role, id: u.id, last: Date.now() }));
-    return Object.assign({ role: role }, u);
+    let p = null;
+    try { p = JSON.parse(sessionStorage.getItem('isus_profile')); } catch (e) { p = null; }
+    return p ? Object.assign({ role: s.role }, p) : null;
   }
   function logout(expired) {
     const s = session();
-    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+    Api.logout();
+    try { sessionStorage.removeItem('isus_profile'); } catch (e) { /* ignore */ }
     location.href = (s && s.role === 'staff' ? 'staff-login.html' : 'login.html') + (expired ? '?expired=1' : '');
   }
   /* Role guard: send visitors to login, and keep each role on its own pages. */
@@ -667,101 +497,9 @@
     }, 30000);
   }
   /* ------------------------------------------------------
-     Password reset (demo). In production: the server creates a random,
-     single-use, expiring token, stores only its hash, and emails the link.
-     ------------------------------------------------------ */
-  const RESET_MS = 30 * 60 * 1000;
-  function randomToken() {
-    const a = new Uint8Array(24);
-    (window.crypto || window.msCrypto).getRandomValues(a);
-    return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
-  }
-  /* Always behaves the same from the outside so nobody can probe which accounts exist. */
-  function requestReset(role, identifier, email) {
-    const data = db();
-    const mail = String(email || '').trim().toLowerCase();
-    let u = null;
-    if (role === 'staff') {
-      u = data.staff.find(function (x) { return x.username.toLowerCase() === String(identifier).trim().toLowerCase() && x.email.toLowerCase() === mail; });
-    } else {
-      const id = normId(identifier);
-      u = data.students.find(function (x) { return id && normId(x.passport) === id && x.email.toLowerCase() === mail; });
-    }
-    if (!u) return null;
-    data.resets = (data.resets || []).filter(function (r) { return r.expires > Date.now() && !(r.role === role && r.userId === u.id); });
-    const token = randomToken();
-    data.resets.push({ token: token, role: role, userId: u.id, expires: Date.now() + RESET_MS });
-    sendEmail(data, u.email, t('fg.mail.subject'), t('fg.mail.body'), 'reset', true);
-    save(data);
-    return token;
-  }
-  function findReset(token) {
-    const data = db();
-    return (data.resets || []).find(function (r) { return r.token === token && r.expires > Date.now(); }) || null;
-  }
-  function completeReset(token, next, confirm) {
-    const r = findReset(token);
-    if (!r) return 'rs.invalid';
-    if (String(next).length < 8) return 'pf.pwd.short';
-    if (next !== confirm) return 'pf.pwd.match';
-    const data = db();
-    const list = r.role === 'staff' ? data.staff : data.students;
-    const u = list.find(function (x) { return x.id === r.userId; });
-    if (!u) return 'rs.invalid';
-    u.password = next;
-    data.resets = data.resets.filter(function (x) { return x.token !== token; });
-    save(data);
-    clearFails(r.role);
-    return null;
-  }
-  function resetRole(token) { const r = findReset(token); return r ? r.role : null; }
-
-  function changePassword(user, current, next, confirm) {
-    const okCurrent = user.password ? current === user.password
-      : (user.role !== 'staff' && digits(user.dob).length === 8 && digits(current) === digits(user.dob));
-    if (!okCurrent) return 'pf.pwd.cur';
-    if (next.length < 8) return 'pf.pwd.short';
-    if (next !== confirm) return 'pf.pwd.match';
-    const data = db();
-    const list = user.role === 'staff' ? data.staff : data.students;
-    list.find(function (x) { return x.id === user.id; }).password = next;
-    save(data);
-    return null;
-  }
-
-  /* ------------------------------------------------------
      6. UI: header, toast, modal
      ------------------------------------------------------ */
 
-
-  /* Uploaded file storage (browser IndexedDB, demo only). In production, files go to your server. */
-  const Files = (function () {
-    let dbp = null;
-    function open() {
-      if (dbp) return dbp;
-      dbp = new Promise(function (res, rej) {
-        if (!window.indexedDB) { rej(new Error('no idb')); return; }
-        const r = indexedDB.open('isus_files', 1);
-        r.onupgradeneeded = function () { r.result.createObjectStore('files'); };
-        r.onsuccess = function () { res(r.result); };
-        r.onerror = function () { rej(r.error); };
-      });
-      return dbp;
-    }
-    function run(mode, fn) {
-      return open().then(function (db) {
-        return new Promise(function (res, rej) {
-          const tx = db.transaction('files', mode), req = fn(tx.objectStore('files'));
-          tx.oncomplete = function () { res(req.result); };
-          tx.onerror = function () { rej(tx.error); };
-        });
-      });
-    }
-    return {
-      put: function (id, file) { return run('readwrite', function (st) { return st.put({ blob: file, name: file.name, type: file.type }, id); }); },
-      get: function (id) { return run('readonly', function (st) { return st.get(id); }).then(function (v) { return v || null; }); }
-    };
-  })();
 
   /* Open a stored upload in a preview modal (used by staff and by the student's own file) */
   function previewUpload(upload, title, extraHtml) {
@@ -769,7 +507,8 @@
       '<div class="file-preview" id="file-preview"><p class="muted">…</p></div>' + (extraHtml || ''));
     m.el.classList.add('modal--wide');
     const box = m.el.querySelector('#file-preview');
-    Files.get(upload.id).then(function (rec) {
+    const fetchBlob = (currentUser() && currentUser().role === 'staff') ? Api.staffFile(upload.id) : Api.myFile(upload.id);
+    fetchBlob.then(function (blob) { return { blob: blob, name: upload.fileName, type: blob.type }; }).then(function (rec) {
       if (!rec) { box.innerHTML = '<div class="alert alert--info">' + esc(t('db.nofile')) + '</div>'; return; }
       const url = URL.createObjectURL(rec.blob);
       let inner;
@@ -868,7 +607,7 @@
         '<a href="index.html#how">' + t('nav.how') + '</a>' +
         '<a href="index.html#contact">' + t('nav.contact') + '</a>';
       if (u) {
-        const n = unreadCount(u);
+        const n = 0;
         links += '<a href="profile.html"' + cur('profile.html') + '>' + t('nav.profile') + '</a>' +
           '<a href="notifications.html"' + cur('notifications.html') + '>' + t('nav.notifs') + (n ? ' <span class="nav__dot" aria-label="' + n + ' ' + esc(t('nt.unread')) + '">' + n + '</span>' : '') + '</a>';
       }
@@ -888,6 +627,10 @@
       '</div></div>';
     el.querySelector('#lang-btn').addEventListener('click', function () { setLang(lang === 'ar' ? 'en' : 'ar'); });
     bindThemeBtn(el);
+    if (u && !staff) Api.notifications().then(function (r) {
+      const a = el.querySelector('a[href="notifications.html"]');
+      if (a && r.unread && !a.querySelector('.nav__dot')) a.insertAdjacentHTML('beforeend', ' <span class="nav__dot">' + r.unread + '</span>');
+    }).catch(function () {});
     const lo = el.querySelector('#logout-btn');
     if (lo) lo.addEventListener('click', function () { logout(false); });
     const mb = el.querySelector('#menu-btn'), nav = el.querySelector('#main-nav');
@@ -939,11 +682,8 @@
 
   global.App = {
     t: t, applyI18n: applyI18n, setLang: setLang, lang: function () { return lang; },
-    esc: esc, money: money, fmtDate: fmtDate, fmtDateTime: fmtDateTime, initials: initials, badge: badge, nextId: nextId,
-    db: db, save: save, serviceRows: serviceRows, progressOf: progressOf, feeTotals: feeTotals,
-    sendEmail: sendEmail, notificationsOf: notificationsOf, unreadCount: unreadCount, lastSeen: lastSeen, markAllRead: markAllRead,
-    requestReset: requestReset, completeReset: completeReset, resetRole: resetRole, createStudent: createStudent, addDays: addDays,
-    currentUser: currentUser, login: login, lockedFor: lockedFor, logout: logout, requireAuth: requireAuth, changePassword: changePassword,
-    files: Files, previewUpload: previewUpload, renderHeader: renderHeader, logosHtml: logosHtml, icon: icon, fillIcons: fillIcons, toast: toast, modal: modal
+    esc: esc, money: money, fmtDate: fmtDate, fmtDateTime: fmtDateTime, initials: initials, badge: badge, nextId: nextId, addDays: addDays,
+    currentUser: currentUser, logout: logout, requireAuth: requireAuth,
+        previewUpload: previewUpload, renderHeader: renderHeader, logosHtml: logosHtml, icon: icon, fillIcons: fillIcons, toast: toast, modal: modal
   };
 })(window);

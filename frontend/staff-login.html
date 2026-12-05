@@ -16,70 +16,70 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="gate">
-  <div class="gate__top">
-    <span></span>
-    <button class="lang-btn" id="lang-btn" type="button" aria-label="Language"></button>
-  </div>
-
-  <main class="gate__wrap">
-    <span class="gate__badge"><i></i><span data-i18n="gate.badge">Student Affairs · Secure access</span></span>
-    <h1 data-i18n="gate.title.staff">Institutional Credential Verification</h1>
-    <p class="gate__sub" data-i18n="gate.sub.staff">Authorized access portal for international students and Student Affairs staff.</p>
-
-    <div class="gate__card">
-
-      <form class="gate__body" id="login-form" novalidate autocomplete="off">
-        <div class="gate__info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4b5668" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span data-i18n="gate.info.staff">Staff access is separate from student access. Use the account issued to you by the university.</span></div>
-
-        <div class="g-field">
-          <div class="g-field__head"><label for="identifier" data-i18n="gate.user.label">Staff username</label></div>
-          <div class="g-input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><input id="identifier" name="identifier" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" data-i18n-placeholder="gate.user.ph" placeholder="e.g. staff01"></div>
-          <p class="g-help" data-i18n="gate.user.help">Your username was issued by the university IT office.</p>
-        </div>
-
-        <div class="g-field">
-          <div class="g-field__head"><label for="secret" data-i18n="gate.pass.label">Password</label></div>
-          <div class="g-input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="secret" name="secret" type="password" autocomplete="current-password" data-i18n-placeholder="gate.pass.ph" placeholder="Your password"><button type="button" class="g-link" id="pw-toggle" data-i18n="login.show">Show</button></div>
-          
-        </div>
-
-        <p class="gate__forgot"><a href="forgot.html?role=staff" data-i18n="login.forgot">Forgot your password?</a></p>
-
-        <div class="captcha">
-          <div class="captcha__head"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/></svg><span style="font-size:inherit;color:inherit;letter-spacing:0;text-transform:none;font-weight:800" data-i18n="gate.cap.title">Security captcha</span></strong><span data-i18n="gate.cap.tag">Anti-bot check</span></div>
-          <div class="captcha__row">
-            <div class="captcha__img" id="captcha-img"></div>
-            <div class="captcha__btns">
-              <button type="button" id="captcha-refresh" aria-label="New code"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
-              <button type="button" id="captcha-audio" aria-label="Read aloud"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/></svg></button>
-            </div>
-          </div>
-          <input id="captcha-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" data-i18n-placeholder="gate.cap.ph" placeholder="ENTER THE CODE SHOWN ABOVE" aria-label="Captcha code">
-        </div>
-
-        <div class="gate__error" id="login-error" role="alert" hidden></div>
-        <div class="alert alert--ok" id="login-reset-ok" hidden data-i18n="login.reset.ok"></div>
-        <div class="alert alert--info" id="login-expired" hidden data-i18n="login.expired"></div>
-
-        <button class="gate__submit" type="submit"><span data-i18n="gate.submit">Verify Identity &amp; Continue</span> <span class="arrow" data-icon="arrow" data-size="18"></span></button>
-        <p class="gate__trouble" data-i18n="gate.trouble">Trouble signing in? Contact the Student Affairs office.</p>
-      </form>
-
-      <div class="gate__foot">
-        <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span data-i18n="gate.foot1">Encrypted connection</span></span>
-        <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="gate.foot2">Privacy-protected data</span></span>
-        <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/></svg><span data-i18n="gate.foot3">Role-separated access</span></span>
-      </div>
+    <div class="gate__top">
+        <span></span>
+        <button class="lang-btn" id="lang-btn" type="button" aria-label="Language"></button>
     </div>
 
-    <p class="gate__legal" data-i18n="gate.legal">Authorized use only. Access attempts to this system may be logged.</p>
+    <main class="gate__wrap">
+        <span class="gate__badge"><i></i><span data-i18n="gate.badge">Student Affairs · Secure access</span></span>
+        <h1 data-i18n="gate.title.staff">Institutional Credential Verification</h1>
+        <p class="gate__sub" data-i18n="gate.sub.staff">Authorized access portal for international students and Student Affairs staff.</p>
 
-    <!-- Remove this box in production -->
-    <div class="demo-box"><strong data-i18n="gate.demo">Demo accounts (remove in production)</strong><br>Staff: <code>staff01</code> / <code>staff123</code></div>
-  </main>
+        <div class="gate__card">
 
-  <script src="js/app.js"></script>
-  <script src="js/captcha.js"></script>
-  <script src="js/staff-login.js"></script>
+            <form class="gate__body" id="login-form" novalidate autocomplete="off">
+                <div class="gate__info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4b5668" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg><span data-i18n="gate.info.staff">Staff access is separate from student access. Use the account issued to you by the university.</span></div>
+
+                <div class="g-field">
+                    <div class="g-field__head"><label for="identifier" data-i18n="gate.user.label">Staff username</label></div>
+                    <div class="g-input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg><input id="identifier" name="identifier" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" data-i18n-placeholder="gate.user.ph" placeholder="e.g. staff01"></div>
+                    <p class="g-help" data-i18n="gate.user.help">Your username was issued by the university IT office.</p>
+                </div>
+
+                <div class="g-field">
+                    <div class="g-field__head"><label for="secret" data-i18n="gate.pass.label">Password</label></div>
+                    <div class="g-input"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg><input id="secret" name="secret" type="password" autocomplete="current-password" data-i18n-placeholder="gate.pass.ph" placeholder="Your password"><button type="button" class="g-link" id="pw-toggle" data-i18n="login.show">Show</button></div>
+
+                </div>
+
+                <p class="gate__forgot"><a href="forgot.html?role=staff" data-i18n="login.forgot">Forgot your password?</a></p>
+
+                <div class="captcha">
+                    <div class="captcha__head"><strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z" /></svg><span style="font-size:inherit;color:inherit;letter-spacing:0;text-transform:none;font-weight:800" data-i18n="gate.cap.title">Security captcha</span></strong><span data-i18n="gate.cap.tag">Anti-bot check</span></div>
+                    <div class="captcha__row">
+                        <div class="captcha__img" id="captcha-img"></div>
+                        <div class="captcha__btns">
+                            <button type="button" id="captcha-refresh" aria-label="New code"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></svg></button>
+                            <button type="button" id="captcha-audio" aria-label="Read aloud"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12" /></svg></button>
+                        </div>
+                    </div>
+                    <input id="captcha-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" data-i18n-placeholder="gate.cap.ph" placeholder="ENTER THE CODE SHOWN ABOVE" aria-label="Captcha code">
+                </div>
+
+                <div class="gate__error" id="login-error" role="alert" hidden></div>
+                <div class="alert alert--ok" id="login-reset-ok" hidden data-i18n="login.reset.ok"></div>
+                <div class="alert alert--info" id="login-expired" hidden data-i18n="login.expired"></div>
+
+                <button class="gate__submit" type="submit"><span data-i18n="gate.submit">Verify Identity &amp; Continue</span> <span class="arrow" data-icon="arrow" data-size="18"></span></button>
+                <p class="gate__trouble" data-i18n="gate.trouble">Trouble signing in? Contact the Student Affairs office.</p>
+            </form>
+
+            <div class="gate__foot">
+                <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg><span data-i18n="gate.foot1">Encrypted connection</span></span>
+                <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg><span data-i18n="gate.foot2">Privacy-protected data</span></span>
+                <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z" /></svg><span data-i18n="gate.foot3">Role-separated access</span></span>
+            </div>
+        </div>
+
+        <p class="gate__legal" data-i18n="gate.legal">Authorized use only. Access attempts to this system may be logged.</p>
+
+
+    </main>
+
+    <script src="js/api-client.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/captcha.js"></script>
+    <script src="js/staff-login.js"></script>
 </body>
 </html>

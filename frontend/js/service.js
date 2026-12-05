@@ -12,18 +12,24 @@
   const key = params.get('key') || '';
   const feeId = params.get('fee') ? Number(params.get('fee')) : null;
 
-  function findRow() {
-    const data = App.db();
-    const me = data.students.find(function (s) { return s.id === user.id; }) || user;
-    return App.serviceRows(data, me).find(function (r) { return r.key === key && (r.feeId || null) === (feeId || null); });
-  }
 
+    let rows = [];
+    function findRow() {
+        return rows.find(function (r) { return r.key === key && (r.feeId || null) === (feeId || null); });
+    }
+    async function load() {
+        try {
+            const r = await Api.services();
+            rows = r.services.map(function (x) { return Object.assign({}, x, { label: x.label || t('svc.' + x.key) }); });
+        } catch (e) { rows = []; }
+        render();
+    }
   function statusBlock(r) {
     const u = r.upload;
     let html = '';
     if (r.status !== 'not_started') {
       html += '<div class="alert ' + (r.status === 'completed' ? 'alert--ok' : r.status === 'rejected' ? 'alert--bad' : 'alert--info') + '">' + esc(t('sv.msg.' + r.status));
-      if (r.status === 'rejected' && u && u.note) html += '<br><strong>' + esc(t('sv.reason')) + ':</strong> ' + esc(u.note);
+      if (r.status === 'rejected' && r.reason) html += '<br><strong>' + esc(t('sv.reason')) + ':</strong> ' + esc(r.reason);
       html += '</div>';
     }
     if (u) {
@@ -88,21 +94,17 @@
     else if (b.id === 'upload-btn') { fileInput.value = ''; fileInput.click(); }
   });
 
-  fileInput.addEventListener('change', function () {
+    fileInput.addEventListener('change', async function () {
     const f = fileInput.files[0]; if (!f) return;
     const okType = f.type === 'application/pdf' || f.type.indexOf('image/') === 0;
     if (!okType || f.size > MAX_BYTES) { App.toast(t('pf.upload.bad'), 'bad'); return; }
-    // Demo only: stores the file name. In production send the file to your server (multipart/form-data).
-    const data = App.db();
-    const id = App.nextId(data.uploads);
-    App.files.put(id, f).catch(function () { /* storage unavailable: staff will see the file name only */ }).then(function () {
-      data.uploads.push({ id: id, studentId: user.id, key: key, feeId: feeId, fileName: f.name, date: new Date().toISOString().slice(0, 10), status: 'pending', note: '' });
-      App.save(data);
-      App.toast(t('pf.upload.ok'), 'ok');
-      render();
-    });
+        try {
+            await Api.upload(key, feeId, f);
+            await load();
+            App.toast(t('pf.upload.ok'), 'ok');
+        } catch (ex) { App.toast(ex.message, 'bad'); }
   });
 
   document.addEventListener('langchange', render);
-  render();
+    load();
 })();

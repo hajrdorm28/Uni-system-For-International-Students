@@ -6,7 +6,6 @@
   const ROLE = new URLSearchParams(location.search).get('role') === 'staff' ? 'staff' : 'student';
   const form = document.getElementById('forgot-form');
   const err = document.getElementById('fg-error'), ok = document.getElementById('fg-ok');
-  const demo = document.getElementById('fg-demo'), demoLink = document.getElementById('fg-demo-link');
   const captcha = new Captcha(document.getElementById('captcha-img'));
   const capInput = document.getElementById('captcha-input');
   const langBtn = document.getElementById('lang-btn');
@@ -23,22 +22,18 @@
   document.getElementById('captcha-refresh').addEventListener('click', function () { captcha.refresh(); capInput.value = ''; capInput.focus(); });
   document.getElementById('captcha-audio').addEventListener('click', function () { captcha.speak(); });
 
-  form.addEventListener('submit', function (e) {
+    form.addEventListener('submit', async function (e) {
     e.preventDefault();
-    err.hidden = true; ok.hidden = true; demo.hidden = true;
+    err.hidden = true; ok.hidden = true;
     const id = form.identifier.value.trim(), email = form.email.value.trim();
     if (!id || !email || !capInput.value.trim()) { err.textContent = App.t('gate.err.fields'); err.hidden = false; return; }
     if (!captcha.check(capInput.value)) { err.textContent = App.t('gate.err.captcha'); err.hidden = false; captcha.refresh(); capInput.value = ''; return; }
 
-    // Demo only: replace with a POST to your "request password reset" endpoint.
-    const token = App.requestReset(ROLE, id, email);
-    // Same message whether or not an account matched, so accounts cannot be probed.
-    ok.textContent = App.t('fg.sent'); ok.hidden = false;
-    if (token) {
-      const url = 'reset.html?token=' + token;
-      demoLink.href = url; demoLink.textContent = new URL(url, location.href).href;
-      demo.hidden = false;
-    }
-    captcha.refresh(); capInput.value = '';
+        try { await Api.forgot(ROLE, id, email); } catch (e2) { /* same message either way */ }
+        ok.textContent = App.t('fg.sent'); ok.hidden = false;
+        captcha.refresh(); capInput.value = '';
   });
 })();
+
+
+   
