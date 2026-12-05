@@ -96,6 +96,7 @@ builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<Notifier>();
 builder.Services.AddScoped<PrintService>();
+builder.Services.AddScoped<PaperService>();
 
 var app = builder.Build();
 

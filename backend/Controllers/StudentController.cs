@@ -10,7 +10,7 @@ namespace IsusApi.Controllers;
 
 [ApiController, Authorize(Policy = Policies.Student)]
 [Route("api/student")]
-public class StudentController(AppDbContext db, AccountService accounts, PrintService print, FileStore files) : ControllerBase
+public class StudentController(AppDbContext db, AccountService accounts, PrintService print, FileStore files, PaperService papers) : ControllerBase
 {
     const long MaxBytes = 5 * 1024 * 1024;                       // same limit as the frontend
 
@@ -20,6 +20,9 @@ public class StudentController(AppDbContext db, AccountService accounts, PrintSe
         .Include(s => s.Payments);
 
     Task<List<ServiceDefinition>> Defs() => db.ServiceDefinitions.AsNoTracking().OrderBy(d => d.SortOrder).ThenBy(d => d.Id).ToListAsync();
+
+    /// <summary>Services that have a Word print format uploaded by staff.</summary>
+    async Task<HashSet<string>> TemplateKeys() => (await db.ServiceTemplates.AsNoTracking().Select(t => t.ServiceKey).ToListAsync()).ToHashSet();
 
     [HttpGet("me")]
     public async Task<StudentDto> Me()
@@ -32,8 +35,19 @@ public class StudentController(AppDbContext db, AccountService accounts, PrintSe
     public async Task<StudentServicesResponse> Services()
     {
         var s = await Full().AsSplitQuery().FirstOrDefaultAsync(x => x.Id == User.UserId()) ?? throw ApiException.NotFound();
-        var rows = Mapping.Rows(s, await Defs());
+        var rows = Mapping.Rows(s, await Defs(), await TemplateKeys());
         return new StudentServicesResponse(rows, Mapping.Progress(rows), Mapping.Totals(rows, s.Payments));
+    }
+
+    /// <summary>
+    /// The page to print for a service: the Word file staff uploaded, filled with this student's name, the service amount, etc.
+    /// 404 with code "no_template" when staff have not uploaded a format for it (the website then uses its built-in page).
+    /// </summary>
+    [HttpGet("services/{key}/paper")]
+    public async Task<IActionResult> Paper(string key)
+    {
+        var (bytes, name) = await papers.RenderAsync(key, User.UserId());
+        return File(bytes, PaperService.DocxType, name);
     }
 
     /// <summary>Upload the signed paper / payment receipt (multipart/form-data). PDF, PNG or JPEG up to 5 MB.</summary>
@@ -83,7 +97,7 @@ public class StudentController(AppDbContext db, AccountService accounts, PrintSe
         await db.SaveChangesAsync();
 
         var s = await Full().AsSplitQuery().FirstAsync(x => x.Id == me);
-        return Mapping.Rows(s, await Defs()).First(r => r.Key == req.ServiceKey && r.FeeId == req.FeeId);
+        return Mapping.Rows(s, await Defs(), await TemplateKeys()).First(r => r.Key == req.ServiceKey && r.FeeId == req.FeeId);
     }
 
     /// <summary>The student's own uploaded file.</summary>

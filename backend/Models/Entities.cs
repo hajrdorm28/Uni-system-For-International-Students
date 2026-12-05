@@ -249,3 +249,18 @@ public class PrintLog
     public string? ErrorMessage { get; set; }
     public DateTime PrintedAt { get; set; } = DateTime.UtcNow;
 }
+
+/// <summary>
+/// A Word (.docx) print format that staff uploaded for one service. When a student prints that service the file is
+/// filled with the student's name, the service amount, etc. ({{student_name}}, {{amount}} ...). One row per service key.
+/// </summary>
+public class ServiceTemplate
+{
+    public int Id { get; set; }
+    public string ServiceKey { get; set; } = "";
+    public string FileName { get; set; } = "";      // the name staff uploaded, shown in the dashboard
+    public string StoredName { get; set; } = "";    // server-generated name on disk
+    public long Size { get; set; }
+    public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+    public int? UploadedByUserId { get; set; }
+}

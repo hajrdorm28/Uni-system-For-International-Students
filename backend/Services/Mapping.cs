@@ -30,7 +30,7 @@ public static class Mapping
     /// Student must be loaded with Services(.Documents) and Fees(.Documents) when uploads are needed.
     /// A service that staff switched off is hidden, unless the student already started it.
     /// </summary>
-    public static List<ServiceRowDto> Rows(Student s, IReadOnlyList<ServiceDefinition> defs)
+    public static List<ServiceRowDto> Rows(Student s, IReadOnlyList<ServiceDefinition> defs, ISet<string>? templateKeys = null)
     {
         var rows = new List<ServiceRowDto>();
         foreach (var d in defs.OrderBy(x => x.SortOrder).ThenBy(x => x.Id))
@@ -40,7 +40,7 @@ public static class Mapping
             if (!d.IsActive && status == ServiceStatus.NotStarted) continue;
             rows.Add(new ServiceRowDto(d.Key, null, d.Name, ServiceAmount(s, d.Key, defs), status,
                 rec is { Status: ServiceStatus.Rejected } ? rec.Reason : null, null, rec == null ? null : Latest(rec.Documents),
-                d.NameAr, d.Description, d.DescriptionAr));
+                d.NameAr, d.Description, d.DescriptionAr, templateKeys?.Contains(d.Key) == true));
         }
         foreach (var f in s.Fees.OrderBy(x => x.Id))
             rows.Add(new ServiceRowDto(ServiceKeys.Additional, f.Id, f.Name, f.Amount, f.Status,

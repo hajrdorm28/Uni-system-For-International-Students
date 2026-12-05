@@ -106,6 +106,12 @@
     staffServices: () => get('/api/staff/services'),
     createService: (v) => post('/api/staff/services', v),
     updateService: (id, v) => request('PUT', '/api/staff/services/' + id, { json: v }),
-    deleteService: (id) => request('DELETE', '/api/staff/services/' + id)
+    deleteService: (id) => request('DELETE', '/api/staff/services/' + id),
+    /* Word (.docx) print format of a service */
+    uploadTemplate(id, file) { const f = new FormData(); f.append('file', file); return request('POST', '/api/staff/services/' + id + '/template', { form: f }); },   // -> { service, found[], unknown[] }
+    deleteTemplate: (id) => request('DELETE', '/api/staff/services/' + id + '/template'),
+    templateFile: (id) => request('GET', '/api/staff/services/' + id + '/template', { blob: true }),
+    templateSample: (id) => request('GET', '/api/staff/services/' + id + '/template/sample', { blob: true }),
+    paper: (serviceKey) => request('GET', '/api/student/services/' + encodeURIComponent(serviceKey) + '/paper', { blob: true })   // filled .docx; 404 no_template when staff uploaded none
   };
 })(window);

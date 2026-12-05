@@ -350,6 +350,22 @@
     'db.svc.delete': ['Delete service', 'حذف الخدمة'],
     'db.svc.deleteAsk': ['Delete the service', 'هل تريد حذف الخدمة'],
     'db.svc.deleted': ['Service deleted.', 'تم حذف الخدمة.'],
+    'db.svc.tpl': ['Print format (Word file)', 'شكل الورقة المطبوعة (ملف Word)'],
+    'db.svc.tpl.hint': ['Upload a Word (.docx) file that looks like the page the student prints. Type {{student_name}} and {{amount}} where the student\'s name and the fee must appear; each student then gets his own filled copy automatically. More placeholders:', 'ارفع ملف Word (.docx) بنفس شكل الورقة التي سيطبعها الطالب. اكتب {{student_name}} و{{amount}} في مكان اسم الطالب والمبلغ، وسيحصل كل طالب تلقائيًا على نسخته المعبّأة. متغيرات أخرى:'],
+    'db.svc.tpl.none': ['No Word file uploaded. Students get the website\'s standard page.', 'لم يتم رفع ملف Word. يحصل الطلاب على الورقة القياسية من الموقع.'],
+    'db.svc.tpl.save1st': ['Save the service first, then edit it to upload its Word format.', 'احفظ الخدمة أولًا ثم افتحها للتعديل لرفع ملف Word الخاص بها.'],
+    'db.svc.tpl.upload': ['Upload Word file', 'رفع ملف Word'],
+    'db.svc.tpl.replace': ['Replace file', 'استبدال الملف'],
+    'db.svc.tpl.download': ['Download', 'تحميل'],
+    'db.svc.tpl.sample': ['Preview with sample data', 'معاينة ببيانات تجريبية'],
+    'db.svc.tpl.remove': ['Remove', 'حذف'],
+    'db.svc.tpl.ok': ['Word format uploaded.', 'تم رفع ملف Word.'],
+    'db.svc.tpl.removed': ['Word format removed.', 'تم حذف ملف Word.'],
+    'db.svc.tpl.bad': ['Please choose a .docx file up to 5 MB.', 'اختر ملف .docx بحجم أقصى 5 ميجابايت.'],
+    'db.svc.tpl.noph': ['Uploaded, but no {{placeholders}} were found in the file, so every student will get the same page.', 'تم الرفع، لكن لم يتم العثور على أي {{متغيرات}} في الملف، فسيحصل كل الطلاب على نفس الورقة.'],
+    'db.svc.tpl.unknown': ['Unknown placeholders (they stay as typed):', 'متغيرات غير معروفة (ستبقى كما كُتبت):'],
+    'sv.docx.ok': ['Your paper was downloaded. Open it, print it, sign it, then upload the receipt.', 'تم تحميل الورقة. افتحها واطبعها ووقّعها ثم ارفع الإيصال.'],
+    'sv.docx.fail': ['The paper could not be prepared. Please try again.', 'تعذر تجهيز الورقة. حاول مرة أخرى.'],
     'db.f.fees': ['Fees (USD)', 'الرسوم (دولار)'],
     'db.col.registered': ['Registered', 'تاريخ التسجيل'],
     'db.col.paidSince': ['Paid since registration', 'المدفوع منذ التسجيل'],
@@ -698,6 +714,15 @@
     setTimeout(function () { el.remove(); }, 4200);
   }
 
+  /* Save a Blob (e.g. the filled Word paper) as a file download. */
+  function saveBlob(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
   function modal(title, html) {
     const back = document.createElement('div');
     back.className = 'modal-backdrop';
@@ -734,6 +759,6 @@
     t: t, applyI18n: applyI18n, setLang: setLang, lang: function () { return lang; },
     esc: esc, money: money, fmtDate: fmtDate, fmtDateTime: fmtDateTime, initials: initials, badge: badge, nextId: nextId, addDays: addDays,
     currentUser: currentUser, logout: logout, requireAuth: requireAuth,
-        rowLabel: rowLabel, rowDescription: rowDescription, previewUpload: previewUpload, renderHeader: renderHeader, logosHtml: logosHtml, icon: icon, fillIcons: fillIcons, toast: toast, modal: modal
+        rowLabel: rowLabel, rowDescription: rowDescription, previewUpload: previewUpload, renderHeader: renderHeader, logosHtml: logosHtml, icon: icon, fillIcons: fillIcons, toast: toast, modal: modal, saveBlob: saveBlob
   };
 })(window);

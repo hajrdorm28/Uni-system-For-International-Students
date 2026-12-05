@@ -7,13 +7,13 @@ namespace IsusApi.Data;
 
 /// <summary>
 /// The database is created with EnsureCreated, which never adds tables to a database that already exists.
-/// This runs after it and (1) creates the new ServiceDefinitions / Payments tables if they are missing,
+/// This runs after it and (1) creates the new ServiceDefinitions / Payments / ServiceTemplates tables if they are missing,
 /// (2) fills the service catalogue with the four built-in services, (3) writes ledger rows for fees that were
 /// approved before the ledger existed. Every step is safe to run again.
 /// </summary>
 public static class SchemaUpgrader
 {
-    static readonly string[] NewTables = { "ServiceDefinitions", "Payments" };
+    static readonly string[] NewTables = { "ServiceDefinitions", "Payments", "ServiceTemplates" };
 
     public static async Task CreateMissingTablesAsync(AppDbContext db)
     {

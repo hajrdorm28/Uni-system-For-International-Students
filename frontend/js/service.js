@@ -66,8 +66,26 @@
       '</div></section>';
   }
 
-  function printPaper() {
+  /* If staff uploaded a Word format for this service, the server fills it with this student's name and the amount. */
+  async function printPaper() {
     const r = findRow(); if (!r) return;
+    if (r.hasTemplate && r.key !== 'additional') {
+      try {
+        const blob = await Api.paper(r.key);
+        const me0 = App.currentUser() || user;
+        App.saveBlob(blob, r.key + '-' + (me0.studentNo || 'paper') + '.docx');
+        App.toast(t('sv.docx.ok'), 'ok');
+        return;
+      } catch (ex) {
+        if (ex.code !== 'no_template') { App.toast(ex.message || t('sv.docx.fail'), 'bad'); return; }
+        /* no Word file after all: fall through to the website's standard page */
+      }
+    }
+    printHtmlPaper(r);
+  }
+
+  /* The website's built-in page (used when staff have not uploaded a Word format). */
+  function printHtmlPaper(r) {
     const me = App.currentUser() || user;
     const rtl = App.lang() === 'ar';
     const base = location.href.replace(/[^\/]*$/, '');

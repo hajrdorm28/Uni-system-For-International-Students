@@ -533,3 +533,28 @@ erDiagram
 - The *Fees & payments* table and the CSV export now include the registration date, paid since registration, and last payment date.
 
 **Database**: two new tables (`ServiceDefinitions`, `Payments`). `Program.cs` calls `SchemaUpgrader`, which creates them in an existing database, adds the four built-in services, and back-fills `Payments` for fees that were approved before this update. No manual migration is needed.
+
+---
+
+# Word (.docx) print format per service
+
+Staff can upload a Word file for any service (*Services* page > *Edit* > **Print format (Word file)**). It is the page the student prints.
+Write placeholders where the data must appear; each student gets his own filled copy automatically when he clicks **Print paper**:
+
+| Placeholder | Filled with |
+|-------------|-------------|
+| `{{student_name}}` | the student's full name |
+| `{{amount}}`, `{{currency}}` | the service fee, e.g. `1,200.00` and `USD` |
+| `{{amount_words_ar}}` | the fee in Arabic words, e.g. `ألف ومائتان` |
+| `{{academic_year}}` | e.g. `2026/2027` (the year starts in September) |
+| `{{student_no}}`, `{{passport}}`, `{{nationality}}`, `{{faculty}}`, `{{program}}`, `{{email}}`, `{{date_of_birth}}` | the student's data |
+| `{{service_name}}`, `{{service_name_ar}}` | the service name (English / Arabic) |
+| `{{date}}` | today's date (dd/MM/yyyy) |
+
+- Placeholders work in the body, tables, text boxes, headers and footers, and keep the formatting of the text around them. Unknown placeholders stay as typed.
+- The amount is the student's own fee for Enrollment / Book / Residency, and the service fee for every other service.
+- *Preview with sample data* on the same screen downloads the file filled with a made-up student, to check the layout.
+- A service without an uploaded file still prints the website's standard page. Additional fees (added per student) always use the standard page.
+- API: `POST/GET/DELETE api/staff/services/{id}/template`, `GET api/staff/services/{id}/template/sample`, `GET api/student/services/{key}/paper`. The student's service rows now carry `hasTemplate`.
+- Database: a new table `ServiceTemplates` (created automatically by `SchemaUpgrader`). Files are stored in the uploads folder. No new NuGet package is needed.
+

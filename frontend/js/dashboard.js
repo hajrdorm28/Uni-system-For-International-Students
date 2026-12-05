@@ -228,7 +228,7 @@
         const body = list.length ? list.map(function (d) {
             const other = App.lang() === 'ar' ? d.name : d.nameAr;
             const desc = App.lang() === 'ar' ? (d.descriptionAr || d.description) : d.description;
-            return '<tr><td class="cell-name"><strong>' + esc(defName(d)) + '</strong><small>' + esc(other || '') + (d.isSystem ? (other ? ' · ' : '') + esc(t('db.svc.builtin')) : '') + '</small></td>' +
+            return '<tr><td class="cell-name"><strong>' + esc(defName(d)) + '</strong><small>' + esc(other || '') + (d.isSystem ? (other ? ' · ' : '') + esc(t('db.svc.builtin')) : '') + (d.templateFileName ? ' · 📄 ' + esc(d.templateFileName) : '') + '</small></td>' +
                 '<td>' + esc(desc ? shorten(desc, 80) : '—') + '</td>' +
                 '<td>' + (d.amount ? App.money(d.amount) : esc(t('amount.none'))) + '</td>' +
                 '<td><span class="badge ' + (d.isActive ? 'badge--completed' : 'badge--not_started') + '">' + esc(t(d.isActive ? 'db.svc.on' : 'db.svc.off')) + '</span></td>' +
@@ -341,6 +341,7 @@
             '<option value="1"' + (def.isActive ? ' selected' : '') + '>' + esc(t('db.svc.on')) + '</option><option value="0"' + (def.isActive ? '' : ' selected') + '>' + esc(t('db.svc.off')) + '</option></select></div></div>' +
             (feeKey ? '<label class="muted" style="display:flex;gap:.5rem;align-items:center;margin:0 0 .75rem"><input type="checkbox" id="sv-all"> ' + esc(t('db.svc.applyAll')) + '</label>' : '') +
             '<p class="muted" style="margin:0 0 .5rem;font-size:.88rem">' + esc(t(feeKey ? 'db.svc.hintFee' : 'db.svc.hint')) + '</p>' +
+            templateBlock(def, edit) +
             '<p class="field-error" id="sv-err" role="alert"></p>' + foot() + '</form>');
         m.el.querySelector('#svc-form').addEventListener('submit', async function (e) {
             e.preventDefault();
@@ -355,6 +356,66 @@
                 if (edit) await Api.updateService(def.id, body); else await Api.createService(body);
                 m.close(); App.toast(t(edit ? 'db.svc.saved' : 'db.svc.created'), 'ok'); render();
             } catch (ex) { err.textContent = ex.code === 'duplicate_service' ? t('db.svc.dup') : ex.message; }
+        });
+        if (edit) wireTemplate(m, def);
+    }
+
+    /* ----- Word (.docx) print format of a service ----- */
+    const TPL_KEYS = ['student_name', 'amount', 'amount_words_ar', 'currency', 'student_no', 'passport', 'nationality', 'faculty', 'program', 'email', 'date_of_birth', 'service_name', 'service_name_ar', 'date', 'academic_year'];
+
+    function templateInfo(def) {
+        return def.templateFileName
+            ? '<strong dir="ltr">📄 ' + esc(def.templateFileName) + '</strong> <span class="muted">· ' + esc(App.fmtDate(def.templateUploadedAt)) + '</span>'
+            : '<span class="muted">' + esc(t('db.svc.tpl.none')) + '</span>';
+    }
+    function templateButtons(def) {
+        return '<button type="button" class="btn btn--sm btn--primary" data-tpl="pick">' + esc(t(def.templateFileName ? 'db.svc.tpl.replace' : 'db.svc.tpl.upload')) + '</button>' +
+            (def.templateFileName ? ' <button type="button" class="btn btn--sm btn--ghost" data-tpl="download">' + esc(t('db.svc.tpl.download')) + '</button>' +
+                ' <button type="button" class="btn btn--sm btn--ghost" data-tpl="sample">' + esc(t('db.svc.tpl.sample')) + '</button>' +
+                ' <button type="button" class="btn btn--sm btn--ghost" data-tpl="remove">' + esc(t('db.svc.tpl.remove')) + '</button>' : '');
+    }
+    function templateBlock(def, edit) {
+        const keys = TPL_KEYS.map(function (k) { return '<code dir="ltr">{{' + k + '}}</code>'; }).join(' ');
+        return '<div class="field" id="sv-tpl" style="margin-top:.75rem"><label>' + esc(t('db.svc.tpl')) + '</label>' +
+            (edit ? '<div id="sv-tpl-info" style="margin:.25rem 0 .5rem">' + templateInfo(def) + '</div>' +
+                '<div id="sv-tpl-btns" class="row-actions" style="margin-bottom:.5rem">' + templateButtons(def) + '</div>' +
+                '<input type="file" id="sv-tpl-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>'
+                : '<div class="muted" style="margin:.25rem 0 .5rem">' + esc(t('db.svc.tpl.save1st')) + '</div>') +
+            '<p class="muted" style="margin:0;font-size:.85rem">' + esc(t('db.svc.tpl.hint')) + '<br>' + keys + '</p></div>';
+    }
+    function wireTemplate(m, def) {
+        const box = m.el.querySelector('#sv-tpl'), fileIn = m.el.querySelector('#sv-tpl-file'), err = m.el.querySelector('#sv-err');
+        function paint() {
+            m.el.querySelector('#sv-tpl-info').innerHTML = templateInfo(def);
+            m.el.querySelector('#sv-tpl-btns').innerHTML = templateButtons(def);
+        }
+        fileIn.addEventListener('change', async function () {
+            const f = fileIn.files[0]; fileIn.value = ''; if (!f) return;
+            err.textContent = '';
+            if (!/\.docx$/i.test(f.name) || f.size > 5 * 1024 * 1024) { err.textContent = t('db.svc.tpl.bad'); return; }
+            try {
+                const r = await Api.uploadTemplate(def.id, f);
+                def.templateFileName = r.service.templateFileName; def.templateUploadedAt = r.service.templateUploadedAt;
+                paint();
+                App.toast(t('db.svc.tpl.ok'), 'ok');
+                if (!r.found.length) err.textContent = t('db.svc.tpl.noph');
+                else if (r.unknown.length) err.textContent = t('db.svc.tpl.unknown') + ' ' + r.unknown.map(function (k) { return '{{' + k + '}}'; }).join(' ');
+                render();
+            } catch (ex) { err.textContent = (ex.errors && ex.errors.file && ex.errors.file[0]) || ex.message; }
+        });
+        box.addEventListener('click', async function (e) {
+            const b = e.target.closest('[data-tpl]'); if (!b) return;
+            err.textContent = '';
+            try {
+                if (b.dataset.tpl === 'pick') fileIn.click();
+                else if (b.dataset.tpl === 'download') App.saveBlob(await Api.templateFile(def.id), def.templateFileName || 'format.docx');
+                else if (b.dataset.tpl === 'sample') App.saveBlob(await Api.templateSample(def.id), (def.key || 'service') + '-sample.docx');
+                else if (b.dataset.tpl === 'remove') {
+                    await Api.deleteTemplate(def.id);
+                    def.templateFileName = null; def.templateUploadedAt = null;
+                    paint(); App.toast(t('db.svc.tpl.removed'), 'ok'); render();
+                }
+            } catch (ex) { err.textContent = ex.message; }
         });
     }
 

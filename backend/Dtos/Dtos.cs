@@ -50,7 +50,7 @@ public record StaffDto(int Id, string StaffNo, string FullName, string Email, st
 public record UploadDto(int Id, string FileName, string ContentType, long Size, DateTime Date);
 
 public record ServiceRowDto(string Key, int? FeeId, string? Label, decimal Amount, ServiceStatus Status,
-    string? Reason, DateOnly? Due, UploadDto? Upload, string? LabelAr = null, string? Description = null, string? DescriptionAr = null);
+    string? Reason, DateOnly? Due, UploadDto? Upload, string? LabelAr = null, string? Description = null, string? DescriptionAr = null, bool HasTemplate = false);
 
 public record ProgressDto(int Done, int Total, int Pct);
 public record FeeTotalsDto(decimal Total, decimal Paid, decimal Unpaid);
@@ -136,7 +136,11 @@ public record StudentPaymentsDto(StudentDto Student, DateTime RegisteredAt, FeeT
 
 // ---------- Staff: service catalogue ----------
 public record ServiceDefinitionDto(int Id, string Key, string Name, string NameAr, string Description, string DescriptionAr,
-    decimal Amount, bool IsActive, bool IsSystem, int SortOrder, int StudentsStarted);
+    decimal Amount, bool IsActive, bool IsSystem, int SortOrder, int StudentsStarted,
+    string? TemplateFileName = null, DateTime? TemplateUploadedAt = null);
+
+/// <summary>Result of uploading a Word format: the service plus which {{placeholders}} the file uses.</summary>
+public record TemplateUploadResultDto(ServiceDefinitionDto Service, List<string> Found, List<string> Unknown);
 
 public class ServiceSaveRequest
 {
